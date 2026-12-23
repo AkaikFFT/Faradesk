@@ -4,7 +4,8 @@ python -m pip install -r requirements-native.txt 'pyinstaller>=6.15,<7'
 if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
 $version = ((python desk.py --version) -split ' ')[-1]
 $bundle = "dist/FaraDesk-v$version-Windows-x64"
-python -m PyInstaller --noconfirm --clean --console --onedir --name FaraDesk --paths . --add-data 'web:web' --hidden-import mss.windows --exclude-module gi --distpath "$bundle/runtime" --workpath 'build/frozen-windows' --specpath 'build' scripts/windows_entry.py
+$webPath = (Resolve-Path web).Path
+python -m PyInstaller --noconfirm --clean --console --onedir --name FaraDesk --paths . --add-data "${webPath}:web" --hidden-import mss.windows --exclude-module gi --distpath "$bundle/runtime" --workpath 'build/frozen-windows' --specpath 'build' scripts/windows_entry.py
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller failed' }
 Copy-Item start-windows.bat, LICENSE, docs/quickstart/Windows.md $bundle
 New-Item -ItemType Directory -Force "$bundle/docs" | Out-Null

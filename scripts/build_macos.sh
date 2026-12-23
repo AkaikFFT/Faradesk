@@ -12,7 +12,7 @@ mkdir -p dist
 bundle="dist/FaraDesk-v$version-macOS-$arch"
 mkdir -p "$bundle/runtime"
 "$python" -m PyInstaller --noconfirm --clean --console --onedir \
-  --name FaraDesk --paths . --add-data 'web:web' --hidden-import mss.darwin \
+  --name FaraDesk --paths . --add-data "$PWD/web:web" --hidden-import mss.darwin \
   --distpath "$bundle/runtime" --workpath "$bundle/build" \
   --specpath "$bundle" scripts/macos_entry.py
 # Flatten the one-directory bundle to match launcher lookup.
