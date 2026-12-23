@@ -1,0 +1,464 @@
+#!/usr/bin/env python3
+"""Private, explicitly approved browser access to the current desktop."""
+import argparse
+import hmac
+from http import cookies
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import math
+from pathlib import Path
+import re
+import secrets
+import signal
+import sys
+import threading
+import time
+from urllib.parse import urlsplit
+
+from portal import Portal
+
+ROOT = Path(__file__).resolve().parent
+LEASE = 10
+# Seconds: source settle, hold, threshold step, DnD handshake, target settle.
+DRAG_TIMING = {
+    "gnome": (.110, .110, .045, .300, .190),
+    "slow": (.170, .170, .075, .460, .270),
+    "fast": (.080, .080, .040, .215, .150),
+}
+
+
+class Demo:
+    def __init__(self, *_):
+        self.frame = (ROOT / "web/demo.jpg").read_bytes()
+        self.closed = threading.Event()
+        self.events = []
+        self.size = (960, 540)
+    def start(self):
+        pass
+    def event(self, event):
+        self.events.append(tuple(event))
+        del self.events[:-40]
+    def stop(self):
+        self.closed.set()
+    dispose = stop
+
+
+def valid(e):
+    def integer(x, lo, hi):
+        return type(x) is int and lo <= x <= hi
+    def fraction(x):
+        return type(x) in (int, float) and 0 <= x <= 1
+    if not isinstance(e, list) or not e or not isinstance(e[0], str):
+        return False
+    if e[0] == "release":
+        return len(e) == 1
+    if e[0] == "layout":
+        return len(e) == 1
+    if e[0] == "typing":
+        return (len(e) == 2 and isinstance(e[1], list) and 1 <= len(e[1]) <= 24
+                and all(isinstance(k, list) and len(k) == 2
+                        and integer(k[0], 1, 248) and type(k[1]) is bool for k in e[1]))
+    if e[0] == "drag":
+        return (len(e) in (5, 6) and all(map(fraction, e[1:5]))
+                and (len(e) == 5 or (isinstance(e[5], str) and e[5] in DRAG_TIMING)))
+    if len(e) != 3:
+        return False
+    typ, a, b = e
+    if typ == "move":
+        return fraction(a) and fraction(b)
+    if typ == "wheel":
+        return integer(a, 0, 1) and integer(b, -8, 8)
+    if not integer(b, 0, 1):
+        return False
+    if typ == "key":
+        return integer(a, 1, 248)
+    if typ == "button":
+        return integer(a, 272, 274)
+    return typ == "symbol" and (integer(a, 32, 126) or
+        integer(a, 160, 255) or integer(a, 0x1000100, 0x110FFFF))
+
+
+class Desk:
+    def __init__(self, backend, fps, width):
+        self.factory, self.fps, self.width = backend, fps, width
+        self.secret, self.cookie = secrets.token_urlsafe(24), secrets.token_urlsafe(32)
+        self.lock = threading.RLock()
+        self.backend = None
+        self.state, self.note = "off", ""
+        self.last = self.retry = 0
+        self.held = set()
+        self.pairing_failures = 0
+        threading.Thread(target=self.watchdog, daemon=True).start()
+
+    def watchdog(self):
+        while True:
+            time.sleep(.5)
+            with self.lock:
+                if self.backend and self.backend.closed.is_set():
+                    self.stop("GNOME или источник закрыл сеанс.")
+                elif self.backend and time.monotonic() - self.last > LEASE:
+                    self.stop("Связь с браузером прервалась. Сеанс закрыт.")
+
+    def pair(self, secret):
+        with self.lock:
+            if time.monotonic() < self.retry:
+                return False
+            if type(secret) is str and secret.isascii() and hmac.compare_digest(secret, self.secret):
+                self.pairing_failures = 0
+                return True
+            self.pairing_failures += 1
+            if self.pairing_failures % 5 == 0:
+                self.retry = time.monotonic() + 10
+            return False
+
+    def start(self):
+        with self.lock:
+            if self.backend:
+                return False
+            backend = self.backend = self.factory(self.fps, self.width)
+            self.state, self.note, self.last = "waiting", "", time.monotonic()
+            threading.Thread(target=self.worker, args=(backend,), daemon=True).start()
+            return True
+
+    def worker(self, backend):
+        failure = None
+        try:
+            backend.start()
+        except Exception as error:
+            failure = str(error)
+        with self.lock:
+            obsolete = backend is not self.backend
+            if not obsolete and failure:
+                self.stop(failure)
+            elif not obsolete:
+                self.state = "on"
+        if obsolete or failure:
+            backend.dispose()
+
+    def stop(self, note="Сеанс закрыт."):
+        with self.lock:
+            backend = self.backend
+            ready = self.state == "on"
+            if backend and ready:
+                self.release()
+            self.backend = None
+            self.state, self.note = "off", note
+            if backend:
+                if ready:
+                    backend.dispose()
+                else:
+                    backend.stop()  # worker disposes once the pending request exits
+
+    def release(self):
+        if self.backend and not self.backend.closed.is_set():
+            for kind, code in sorted(self.held, reverse=True):
+                try:
+                    self.backend.event((kind, code, 0))
+                except Exception:
+                    break
+        self.held.clear()
+
+    def quick_drag(self, x, y, tx, ty, profile="gnome"):
+        backend = self.backend
+        w, h = backend.size
+        distance = math.hypot((tx-x)*w, (ty-y)*h)
+        if distance < 1:
+            return
+        if ("button", 272) in self.held:
+            self.release()
+        settle, hold, step, handshake, drop = DRAG_TIMING[profile]
+        def pause(seconds):
+            if backend.closed.wait(seconds):
+                raise RuntimeError("GNOME закрыл сеанс.")
+        def move_toward(ratio):
+            backend.event(("move", x + (tx-x)*ratio, y + (ty-y)*ratio))
+        try:
+            backend.event(("move", x, y))
+            pause(settle)
+            self.held.add(("button", 272))
+            backend.event(("button", 272, 1))
+            pause(hold)
+            move_toward(min(.55, 14 / distance))
+            pause(step)
+            move_toward(min(.90, 30 / distance))
+            # GNOME/DING needs time to establish the drag after crossing its threshold.
+            pause(handshake)
+            backend.event(("move", tx, ty))
+            pause(drop)
+        finally:
+            if ("button", 272) in self.held:
+                try:
+                    backend.event(("button", 272, 0))
+                except Exception:
+                    if not backend.closed.is_set():
+                        raise
+                self.held.discard(("button", 272))
+
+    def text_keys(self, strokes):
+        self.release()
+        backend = self.backend
+        def key(code, down):
+            entry = ("key", code)
+            if down:
+                self.held.add(entry)
+            backend.event(("key", code, down))
+            if not down:
+                self.held.discard(entry)
+        def pause(seconds):
+            if backend.closed.wait(seconds):
+                raise RuntimeError("GNOME закрыл сеанс.")
+        try:
+            for code, shift in strokes:
+                if shift:
+                    key(42, 1)
+                    pause(.008)
+                key(code, 1)
+                pause(.018)
+                key(code, 0)
+                if shift:
+                    key(42, 0)
+                pause(.007)
+        finally:
+            self.release()
+
+    def switch_layout(self):
+        self.release()
+        backend = self.backend
+        self.held.add(("key",125))
+        try:
+            backend.event(("key",125,1))
+            self.held.add(("key",57))
+            backend.event(("key",57,1))
+            backend.closed.wait(.065)
+            backend.event(("key",57,0))
+            self.held.discard(("key",57))
+        finally:
+            self.release()
+
+    def input(self, events):
+        with self.lock:
+            if not self.backend or self.state != "on" or self.backend.closed.is_set():
+                return False
+            for event in events:
+                k = tuple(event[:2])
+                try:
+                    if event[0] == "typing":
+                        self.text_keys(event[1])
+                        continue
+                    if event[0] == "layout":
+                        self.switch_layout()
+                        continue
+                    if event[0] == "drag":
+                        self.quick_drag(*event[1:])
+                        continue
+                    if event[0] == "release":
+                        self.release()
+                        continue
+                    if event[0] in ("key", "button", "symbol"):
+                        down = event[2] == 1
+                        if down == (k in self.held):
+                            continue
+                        if down:
+                            self.held.add(k)
+                    self.backend.event(tuple(event))
+                    if event[0] in ("key", "button", "symbol") and not event[2]:
+                        self.held.discard(k)
+                except Exception:
+                    self.stop("Не удалось передать ввод в GNOME.")
+                    return False
+            return True
+
+    def status(self):
+        with self.lock:
+            self.last = time.monotonic()
+            r = {"state": self.state, "note": self.note, "fps": self.fps,
+                 "demo": self.factory is Demo}
+            if self.state == "on" and isinstance(self.backend, Demo):
+                r["events"] = list(self.backend.events)
+            return r
+
+
+ASSETS = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/keys.js": ("keys.js", "text/javascript; charset=utf-8"),
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+}
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    server_version = "FaraDesk"
+    sys_version = ""
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(8)
+    def log_message(self, *_):
+        pass
+
+    @property
+    def desk(self):
+        return self.server.desk
+
+    def send(self, code, data=b"", ctype="application/json; charset=utf-8", cookie=None):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
+        if data:
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                self.close_connection = True
+
+    def reply(self, code, data, **kw):
+        self.send(code, json.dumps(data, ensure_ascii=False).encode(), **kw)
+
+    def verify_host(self):
+        host = self.headers.get("Host", "")
+        self.origin = self.server.hosts.get(host)
+        forwarded = self.headers.get("X-Forwarded-Host")
+        if forwarded is not None:
+            expected = self.server.tunnel_host
+            remote = self.headers.get("X-Forwarded-Proto") == "https"
+            allowed = self.origin is not None and forwarded == expected and remote
+            self.origin = "https://" + expected if allowed else None
+        if not self.origin:
+            self.close_connection = True
+            self.reply(403, {"error": "Недопустимый адрес сайта."})
+            return False
+        return True
+
+    def auth(self):
+        jar = cookies.SimpleCookie()
+        try:
+            jar.load(self.headers.get("Cookie", ""))
+            val = jar["desk"].value
+            return val.isascii() and hmac.compare_digest(val, self.desk.cookie)
+        except (KeyError, cookies.CookieError):
+            return False
+
+    def do_GET(self):
+        if not self.verify_host():
+            return
+        path = urlsplit(self.path).path
+        if path in ASSETS:
+            file, kind = ASSETS[path]
+            return self.send(200, (ROOT / "web" / file).read_bytes(), kind)
+        if not self.auth():
+            return self.reply(401, {"error": "Нужен код из терминала."})
+        if path == "/api/status":
+            return self.reply(200, self.desk.status())
+        if path == "/api/frame":
+            with self.desk.lock:
+                b = self.desk.backend
+                frame = b.frame if b and self.desk.state == "on" and not b.closed.is_set() else None
+            return self.send(200, frame, "image/jpeg") if frame else self.send(204)
+        self.send(404)
+
+    def body(self):
+        if (self.headers.get_content_type() != "application/json" or
+                self.headers.get("Transfer-Encoding") or
+                len(self.headers.get_all("Content-Length", [])) != 1):
+            raise ValueError()
+        size = int(self.headers["Content-Length"])
+        if not 2 <= size <= 8192:
+            raise ValueError()
+        result = json.loads(self.rfile.read(size))
+        if not isinstance(result, dict):
+            raise ValueError()
+        return result
+
+    def do_POST(self):
+        if not self.verify_host():
+            return
+        if self.headers.get("Origin") != self.origin:
+            self.close_connection = True
+            return self.reply(403, {"error": "Недопустимый источник запроса."})
+        try:
+            body = self.body()
+        except (ValueError, KeyError, TimeoutError, RecursionError):
+            self.close_connection = True
+            return self.reply(400, {"error": "Невалидный запрос."})
+        path = urlsplit(self.path).path
+        flags = "; Path=/; HttpOnly; SameSite=Strict" + ("; Secure" if self.origin.startswith("https:") else "")
+        if path == "/api/pair":
+            if not self.desk.pair(body.get("secret")):
+                return self.reply(403, {"error": "Код неверный или слишком много попыток."})
+            return self.reply(200, {"ok": True}, cookie="desk=" + self.desk.cookie + flags)
+        if not self.auth():
+            return self.reply(401, {"error": "Нужен код из терминала."})
+        if path == "/api/start":
+            return self.reply(202 if self.desk.start() else 409, {"ok": True})
+        if path in ("/api/stop", "/api/logout"):
+            self.desk.stop()
+            cookie = None
+            if path.endswith("logout"):
+                with self.desk.lock:
+                    self.desk.cookie = secrets.token_urlsafe(32)
+                cookie = "desk=; Max-Age=0" + flags
+            return self.reply(200, {"ok": True}, cookie=cookie)
+        if path == "/api/input":
+            events = body.get("events")
+            if (not isinstance(events, list) or not 1 <= len(events) <= 64
+                    or not all(map(valid, events))
+                    or (any(e[0] in ("drag","typing","layout") for e in events) and len(events) != 1)):
+                return self.reply(400, {"error": "Невалидное событие."})
+            if not self.desk.input(events):
+                return self.reply(409, {"error": "Нет активного сеанса."})
+            return self.send(204)
+        self.send(404)
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    def __init__(self, port, desk, tunnel=None):
+        super().__init__(("127.0.0.1", port), Handler)
+        self.desk = desk
+        self.hosts = {f"{host}:{self.server_port}": f"http://{host}:{self.server_port}"
+                      for host in ("127.0.0.1", "localhost")}
+        self.tunnel_host = tunnel.removeprefix("https://") if tunnel else None
+        if tunnel:
+            self.hosts[self.tunnel_host] = tunnel
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--demo", action="store_true", help="Тест без настоящего экрана и ввода")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--fps", type=int, default=12, choices=range(3, 25), metavar="3–24")
+    parser.add_argument("--width", type=int, default=1280, choices=range(480, 1921), metavar="480–1920")
+    parser.add_argument("--tunnel-origin", help="Точный HTTPS URL приватного Tailscale Serve")
+    args = parser.parse_args()
+    if args.tunnel_origin and not re.fullmatch(r"https://[a-z0-9-]+\.[a-z0-9-]+\.ts\.net", args.tunnel_origin):
+        parser.error("--tunnel-origin ожидает точный адрес https://компьютер.сеть.ts.net без /")
+    if args.demo:
+        factory = Demo
+    elif sys.platform in ("win32", "darwin"):
+        from native import Native
+        factory = Native
+    else:
+        factory = Portal
+    with Server(args.port, Desk(factory, args.fps, args.width), args.tunnel_origin) as server:
+        print(f"Фара Деск: http://127.0.0.1:{server.server_port}\nКод из терминала: {server.desk.secret}\nCtrl+C: остановить всё.", flush=True)
+        if args.tunnel_origin:
+            print(f"Дополнительно разрешён HTTPS-адрес приватного прокси: {args.tunnel_origin}", flush=True)
+        def quit_server(*_):
+            raise KeyboardInterrupt
+        signal.signal(signal.SIGTERM, quit_server)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.desk.stop()
+if __name__ == "__main__":
+    main()

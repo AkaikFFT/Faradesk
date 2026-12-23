@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Фара Деск 1.4</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head><body>
+<main id="viewer">
+  <section class="screen" id="screen">
+    <img id="frame" hidden draggable="false" alt="Изображение рабочего стола">
+    <span id="drag-point" aria-hidden="true" hidden>1</span>
+    <div id="empty" class="empty">
+      <p id="subtitle">Код из терминала.</p>
+      <form id="pair"><label for="password" class="sr">Код подключения</label><div class="row"><input id="password" placeholder="Код подключения" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false"><button class="primary" type="submit">Войти</button></div></form>
+      <button class="primary" id="start" hidden>Подключить экран</button>
+      <p class="feedback" id="feedback" role="alert"></p>
+    </div>
+    <div id="drag-guide" class="notice" hidden><span id="drag-message" role="status"></span><button id="drag-cancel">Отмена</button></div>
+    <p id="typing-note" class="notice" role="status" hidden></p>
+  </section>
+  <nav id="toolbar" aria-label="Управление">
+    <span id="status" role="status" data-state="off" aria-label="Статус подключения">Не подключён</span>
+    <span id="mode-label" hidden></span>
+    <div id="session-controls" hidden>
+      <div id="quick" hidden>
+        <div class="group" aria-label="Модификаторы">
+          <button data-chord="ControlLeft" aria-pressed="false">Ctrl</button><button data-chord="AltLeft" aria-pressed="false">Alt</button><button data-chord="ShiftLeft" aria-pressed="false">Shift</button><button data-chord="MetaLeft" aria-pressed="false">Super</button>
+        </div>
+        <div class="group">
+          <button id="quick-drag" aria-pressed="false" disabled>Перенос в 2 клика</button>
+          <button id="secondary" aria-pressed="false" title="Правый клик">ПКМ</button>
+          <button id="drag" aria-pressed="false" title="Обычное перетаскивание (тач)">Зажим</button>
+        </div>
+        <div class="group">
+          <select id="language" aria-label="Раскладка Ubuntu"><option value="en">EN</option><option value="ru">RU</option></select>
+          <button id="switch-lang" aria-label="Сменить раскладку Ubuntu" title="Super+Пробел">⇄</button>
+          <button id="keyboard-toggle" aria-pressed="false" title="Экранные буквы">ABC</button>
+          <button id="extra-toggle" aria-pressed="false" title="Дополнительные клавиши">Клавиши</button>
+        </div>
+        <form id="typing"><label class="sr" for="text">Текст на удалённый компьютер</label><input id="text" placeholder="Текст…" maxlength="120" autocomplete="off"><button type="submit">Печатать</button></form>
+        <div id="extra-keys" class="keyboard-panel" aria-label="Дополнительные клавиши" hidden>
+          <button data-chord="Escape">Esc</button><button data-chord="Tab">Tab</button><button data-chord="Enter">Enter</button><button data-chord="Backspace">⌫</button>
+          <button data-chord="ArrowLeft" aria-label="Стрелка влево">←</button><button data-chord="ArrowUp" aria-label="Стрелка вверх">↑</button><button data-chord="ArrowDown" aria-label="Стрелка вниз">↓</button><button data-chord="ArrowRight" aria-label="Стрелка вправо">→</button>
+        </div>
+        <div id="virtual-keys" class="keyboard-panel" hidden></div>
+      </div>
+      <div class="group">
+        <button id="full" aria-label="На весь экран" title="На весь экран">⛶</button>
+        <button id="options" aria-label="Настройки" title="Настройки">⚙</button>
+        <button id="logout" title="Выйти">Выйти</button>
+        <button id="stop" class="danger" disabled>Отключить</button>
+      </div>
+    </div>
+    <button id="info-open" aria-label="Инфо" title="Гайд">Инфо</button>
+  </nav>
+<aside id="settings" hidden aria-labelledby="setting-title">
+<div class="row spread"><h2 id="setting-title">Управление</h2><button id="close-options" aria-label="Закрыть настройки">✕</button></div>
+<label for="speed">Чувствительность прокрутки: <output id="speed-value"></output></label><input id="speed" type="range" min="1" max="4" step="1">
+<label><input id="invert" type="checkbox"> Инвертировать прокрутку</label>
+<label><input id="tap" type="checkbox"> Тап по экрану = левый клик</label>
+<p class="muted">На телефоне веди пальцем для прокрутки; включи «Перетаскивание», чтобы зажать левую кнопку. «Правый клик» действует на следующий тап.</p>
+<label for="drag-speed">Скорость переноса в два клика</label>
+<select id="drag-speed">
+  <option value="gnome">GNOME · обычный</option>
+  <option value="slow">GNOME · медленный</option>
+  <option value="fast">Быстрый · для файлового менеджера</option>
+</select>
+<p class="muted">Если курсор дошёл до цели, но значки не сдвинулись, выбери медленный режим.</p>
+<h3>Назначения клавиш</h3><p class="muted">Выбери клавишу и введи целевую комбинацию, например <code>F2</code> → <code>Ctrl+S</code>. Действует только когда настройки закрыты и открыт экран.</p>
+<form id="bind">
+<div class="row"><input id="from" aria-label="Клавиша на устройстве" placeholder="Нажми клавишу" readonly required><input id="to" aria-label="Куда переназначить" placeholder="Alt+Tab" maxlength="60" required><button type="submit">Сохранить</button></div>
+</form>
+<p id="bind-note" class="feedback" role="status"></p><ul id="bindings"></ul>
+<button id="reset">Сбросить настройки</button>
+</aside>
+<aside id="info" hidden aria-labelledby="info-title">
+  <div class="row spread"><h2 id="info-title">Инфо · гайд для агента</h2><button id="info-close" aria-label="Закрыть Инфо">✕</button></div>
+  <h3>1. Подключение и границы</h3>
+  <p>Управление допускается только с разрешения владельца его компьютера. Введи предоставленный владельцем код из терминала и нажми «Войти», затем «Подключить экран». Владелец подтверждает захват экрана и управление мышью/клавиатурой в GNOME. Не подбирай код, не обходи системный диалог, не копируй код в отчёт, и не сохраняй его в инструкциях. Убедись, что в нижней панели показано «Подключён». Не закрывай терминал, где запущен сервер, пока владелец не попросит прекратить работу.</p>
+  <h3>2. Цикл работы</h3>
+  <ol><li>Посмотри один свежий кадр. Координаты бери только с изображения реально отображаемого рабочего стола, вне чёрных полос, а не с кнопок панели.</li><li>Определи видимый объект и необходимые действия. Объединяй короткую независимую последовательность действий там, где исходы понятны; например, два клика по двум известным объектам с зажатым Ctrl. Не выполняй последующие действия вслепую, если предыдущий шаг должен открыть новое окно.</li><li>После группы действий проверь свежий кадр и ожидаемый результат. Если новый экран ещё не виден, дождись следующего обновления и проверь снова: трансляция иногда запаздывает. Не дублируй действие только потому, что старый кадр не изменился.</li></ol>
+  <h3>3. Быстрый перенос</h3>
+  <p><strong>Один объект:</strong> нажми «Перенос в 2 клика», кликни по объекту (появится отметка 1), затем по свободному месту назначения в области рабочего стола. Не протягивай курсор через весь экран, не используй долгую анимацию браузерного drag.</p>
+  <p><strong>Группа:</strong> нажми экранный Ctrl (он подсветится), обычными левыми кликами выбери несколько файлов, выключи Ctrl (подсветка исчезнет). Проверь выделение. Нажми «Перенос в 2 клика», кликни по одному из уже выделенных файлов и затем по свободному месту. Перенос выполняется сервером при зажатой левой кнопке. Не нажимай обычным кликом по выбранному файлу после снятия Ctrl вне режима переноса: это может сбросить выделение.</p>
+  <p>До второго клика можно отменить через Esc или «Отмена»; без действия режим закрывается через 15 секунд. В «Настройках» три темпа: быстрый 565 мс, GNOME обычный 755 мс, медленный 1145 мс. Это суммы внутренних задержек, не время обновления картинки. Если курсор переместился, а значки остались, дождись дополнительных кадров, проверь свободное место и выделение; затем попробуй медленный режим. Не повторяй перенос без проверки.</p>
+  <h3>4. Текст и клавиши</h3>
+  <p>Установи фокус обычным кликом в целевом поле. Для кириллицы выбери <strong>Russian</strong> в системном меню GNOME на видимом рабочем столе, затем RU в нижней панели. Для латиницы аналогично English (US) и EN. Caps Lock выключен. Кнопка ⇄ посылает Super+Space, но на некоторых компьютерах не переключает систему: итоговый индикатор GNOME важнее кнопки.</p>
+  <p>Введи текст в нижнее поле и нажми «Печатать»; Enter автоматически не отправляется. Для смешанных RU/EN фрагменты отправляй отдельно с явным переключением. Можно использовать Ctrl/Alt/Shift/Super, «Клавиши» (включая Enter и стрелки) и ABC (экранные буквы). Для правого клика на тач-устройстве включи ПКМ, для обычного перетаскивания на таче — «Зажим». Системные сочетания также можно переназначить в «Настройках».</p>
+  <p>Если ввод не пришёл, проверь фокус, согласованность RU/EN и свежесть кадра. Не повторяй ввод сразу, чтобы не продублировать текст.</p>
+  <h3>5. Завершение</h3>
+  <p>После выполнения задачи сообщи владельцу фактический результат, не предполагаемый. «Отключить» завершает захват и ввод; «Выйти» дополнительно отзывает веб-сессию. При прекращении связи захват закрывается автоматически примерно через 10 секунд.</p>
+</aside>
+</main></body></html>

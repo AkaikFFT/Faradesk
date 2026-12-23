@@ -1,0 +1,53 @@
+# Platform guide / Запуск на разных ОС
+
+## Support status
+
+| Platform | Desktop capture & input | Test status |
+|---|---|---|
+| Ubuntu GNOME Wayland | XDG RemoteDesktop / ScreenCast, PipeWire | **Verified in a real GNOME session with owner approval**; demo regression suite also passed |
+| Windows 10/11 | Native Windows SendInput + MSS screenshots | **Experimental; not run on real Windows** |
+| macOS | CoreGraphics/Quartz events + MSS screenshots | **Experimental; not run on real macOS** |
+| All three | Synthetic demo, no OS input | Portable Python/HTML design. Automated tests run on Linux; CI matrix can verify demo on other OS |
+
+The experimental adapters capture the first monitor only. Window selection, audio, multiple monitors and high-frame-rate gaming are not implemented. They cannot bypass secure desktops, lock screens, UAC, macOS privacy permissions, or system shortcuts. Some OS-specific shortcuts and layouts may differ.
+
+## Windows
+
+1. Install Python 3.10+ from the official Python distribution, including the Python Launcher.
+2. Extract the archive, open a **regular (not administrator)** terminal in this directory:
+
+   ```powershell
+   py -3 -m venv .venv
+   .venv\Scripts\python.exe -m pip install -r requirements-native.txt
+   .\start-windows.bat
+   ```
+
+3. Open http://127.0.0.1:8765 and pair using the local terminal code. Click Connect screen, then in the **local** terminal press Y for the particular session if you recognize the request (N to refuse). Native Windows input is subject to normal privilege boundaries.
+4. Use **Отключить** or Ctrl+C in the terminal to stop.
+
+To try without dependencies or real capture: `start-windows.bat --demo`.
+
+## macOS
+
+1. Install Python 3.10+ if not already available. From a regular Terminal inside your desktop session:
+
+   ```bash
+   python3 -m venv .venv
+   .venv/bin/python -m pip install -r requirements-native.txt
+   bash start-macos.sh
+   ```
+
+2. For real capture and input, grant **Screen Recording** and **Accessibility** in System Settings → Privacy & Security to the app that actually hosts Python (Terminal/Python as shown by macOS). If requested, quit and relaunch the program. These permissions are not granted automatically, and the program refuses to start without them.
+3. Open http://127.0.0.1:8765, pair and click Connect screen. Approve the particular session in the local terminal with **Y then Enter**. Stop with Disconnect or Ctrl+C. You can revoke the OS permissions in System Settings afterward.
+
+Without permissions or dependencies, use `bash start-macos.sh --demo`.
+
+## Безопасность и подключение
+
+Используй только свой компьютер или тот, на управление которым владелец явно дал разрешение. Терминал должен быть открыт локально, а владелец подтверждает каждый запуск захвата/ввода самостоятельно. Не используй автозапуск, повышенные привилегии, публичные порты или попытки обойти экран блокировки. Для другого устройства используй только отдельно включённый приватный HTTPS согласно основной инструкции.
+
+## Platform notes
+
+The browser’s EN/RU selection describes the OS's current physical input source; select the source manually using the OS indicator. Windows/macOS have different shortcuts, so the GNOME Super+Space shortcut is not guaranteed. macOS Control and Command are distinct; use Super for Command. Existing mouse and keyboard permissions apply. The private network and session rules are identical to the Linux backend.
+
+References: [Microsoft SendInput](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-sendinput), [Apple screen recording settings](https://support.apple.com/guide/mac-help/control-access-to-screen-recording-mchld6aa7d23/mac), [MSS](https://python-mss.readthedocs.io/).

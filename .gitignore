@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+.coverage
+htmlcov/
+# JavaScript / browser tests
+node_modules/
+playwright-report/
+test-results/
+.blob-report/
+# Local runtime / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+*.pid
+*.sock
+*.sqlite*
+cookies.json
+storage-state.json
+.runtime/
+runtime/
+tmp/
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Builds
+dist/
+build/
+*.zip
