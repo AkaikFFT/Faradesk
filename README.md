@@ -10,7 +10,6 @@
 
 [Русский](#русский) · [English](#english)
 
-![FaraDesk — интерфейс / interface](docs/screenshots/codex-browser.jpg)
 
 *FaraDesk в браузере Codex / FaraDesk running in Codex Browser.*
 
