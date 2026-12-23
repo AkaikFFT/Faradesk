@@ -16,7 +16,7 @@ permissions:
   contents: read
 concurrency:
   group: faradesk-release-v102
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   verify-build:
     strategy:
