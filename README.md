@@ -1,5 +1,9 @@
 # FaraDesk
 
+> **RU:** FaraDesk работает с ChatGPT Dot через браузер Codex. Сам локальный сервер, передача изображения и ввод не выполняют запросов к ChatGPT API и не расходуют лимит сообщений ChatGPT. Использование самого Dot/Codex регулируется отдельными правилами и лимитами аккаунта.
+>
+> **EN:** FaraDesk works with ChatGPT Dot through Codex Browser. Local screen streaming and input do not make ChatGPT API requests or consume ChatGPT message allowance. Dot/Codex agent usage remains subject to your account’s applicable limits.
+
 **A lightweight desktop streaming and remote-input bridge for ChatGPT Dot in Codex Browser.**
 
 FaraDesk streams your own monitor into the built-in Codex browser and relays mouse and keyboard input through supported operating-system interfaces. The native server runs on your own computer; Codex Browser is the viewer and control panel. Other compatible browsers can also connect when explicitly authorized.
