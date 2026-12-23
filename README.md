@@ -20,7 +20,7 @@
 
 ### О проекте
 
-**FaraDesk 1.0** — лёгкий транслятор рабочего стола с двусторонним управлением. Он передаёт изображение монитора во встроенный браузер Codex и возвращает команды мыши и клавиатуры на компьютер. Сервер работает локально; интерфейс открывается в Codex Browser. Другие совместимые браузеры можно подключать с разрешения владельца.
+**FaraDesk** — лёгкий транслятор рабочего стола с двусторонним управлением. Он передаёт изображение монитора во встроенный браузер Codex и возвращает команды мыши и клавиатуры на компьютер. Сервер работает локально; интерфейс открывается в Codex Browser. Другие совместимые браузеры можно подключать с разрешения владельца.
 
 | Система | Запуск | Статус |
 |---|---|---|
@@ -122,7 +122,7 @@ npm run test:browser
 
 ### About
 
-**FaraDesk 1.0** is a lightweight desktop streamer with bidirectional control. It sends a monitor feed to the built-in Codex browser and relays mouse and keyboard commands to the computer. Its server runs locally; Codex Browser provides the viewer and control panel. Other compatible browsers can connect with the owner's permission.
+**FaraDesk** is a lightweight desktop streamer with bidirectional control. It sends a monitor feed to the built-in Codex browser and relays mouse and keyboard commands to the computer. Its server runs locally; Codex Browser provides the viewer and control panel. Other compatible browsers can connect with the owner's permission.
 
 | System | Launcher | Status |
 |---|---|---|
