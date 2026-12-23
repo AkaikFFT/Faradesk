@@ -1,5 +1,15 @@
 # Platform guide / Запуск на разных ОС
 
+## First connection in Codex Browser
+
+1. Start FaraDesk on your computer using the launcher for your operating system. Keep the terminal open.
+2. In Codex on that same computer, open the conversation with your ChatGPT Dot.
+3. Open the built-in Codex Browser in that conversation, create a tab and enter `http://127.0.0.1:8765` (or the address printed by the server).
+4. Enter the temporary pairing code, click Sign in and Connect screen; approve the local consent prompt.
+5. When Connected and a monitor image appear, ask Dot to use that tab and read the Info guide.
+
+127.0.0.1 refers to the computer running the browser. Do not enter this URL in an unrelated cloud browser.
+
 ## Support status
 
 | Platform | Desktop capture & input | Test status |
