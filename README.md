@@ -27,7 +27,7 @@ FaraDesk streams your own monitor into the built-in Codex browser and relays mou
 
 ![FaraDesk interface with live-view toolbar](docs/screenshots/controls.png)
 
-*FaraDesk browser interface: verified Chromium screenshot with a neutral test frame (not the owner's private desktop). The same controls are available in Codex Browser. / Интерфейс FaraDesk с нейтральным тестовым кадром; штатный режим использует реальный рабочий стол.*
+*FaraDesk interface with a neutral test frame / Интерфейс FaraDesk с нейтральным тестовым кадром.*
 
 ## English
 
