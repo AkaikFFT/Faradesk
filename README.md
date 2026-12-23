@@ -1,6 +1,6 @@
 # FaraDesk
 
-![FaraDesk — Твой рабочий стол в браузере Codex / Your desktop in Codex Browser](docs/assets/faradesk-banner.gif)
+![FaraDesk — Твой рабочий стол в браузере Codex / Your desktop in Codex Browser](docs/assets/faradesk-sakura-motion.gif)
 
 ![FaraDesk 1.0](https://img.shields.io/badge/version-1.0-86caa8)
 ![Python 3](https://img.shields.io/badge/Python-3.10%2B-3776AB)
