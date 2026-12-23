@@ -8,9 +8,9 @@
 
 [Русский](#русский) · [English](#english)
 
-![FaraDesk — интерфейс / interface](docs/screenshots/controls.png)
+![FaraDesk — интерфейс / interface](docs/screenshots/codex-browser.jpg)
 
-*Интерфейс FaraDesk с нейтральным тестовым кадром / FaraDesk interface with a neutral test frame.*
+*FaraDesk в браузере Codex (ранняя сборка интерфейса) / FaraDesk running in Codex Browser (earlier interface build).*
 
 > **RU:** FaraDesk работает с ChatGPT Dot через браузер Codex. Сам локальный сервер, передача изображения и ввод не выполняют запросов к ChatGPT API и не расходуют лимит сообщений ChatGPT. Использование Dot/Codex регулируется лимитами аккаунта.
 >
