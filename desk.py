@@ -431,6 +431,11 @@ def select_backend(requested="auto", system=None, release=None, environ=None):
 
 
 def main():
+    # Frozen Windows console programs do not reliably honor PYTHONIOENCODING.
+    # Cyrillic startup messages must also be encodable when stdout is redirected.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"FaraDesk {VERSION}")
     parser.add_argument("--backend", choices=("auto","linux","windows","macos","hyprland"), default="auto", help="Явный выбор интерфейса для своей ОС")

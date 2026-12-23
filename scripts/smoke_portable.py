@@ -23,9 +23,13 @@ with tempfile.TemporaryDirectory() as temp:
                 if match:=re.search(r"http://127\.0\.0\.1:(\d+)",data):
                     url=match.group(0)
                     break
-                if proc.poll() is not None: raise RuntimeError("Frozen server exited before listening.")
+                if proc.poll() is not None:
+                    safe = re.sub(r"[A-Za-z0-9_-]{30,}", "[redacted]", data)
+                    raise RuntimeError(f"Frozen server exited ({proc.returncode}) before listening: {safe[-3000:]}")
                 time.sleep(.05)
-            else: raise RuntimeError("Frozen server did not start in 60 seconds.")
+            else:
+                safe = re.sub(r"[A-Za-z0-9_-]{30,}", "[redacted]", data)
+                raise RuntimeError("Frozen server did not start in 60 seconds: " + safe[-3000:])
             for resource in ("/","/app.js","/style.css"):
                 with urlopen(url+resource,timeout=8) as response:
                     assert response.status==200 and response.read(), resource

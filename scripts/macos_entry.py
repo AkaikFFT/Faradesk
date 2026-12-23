@@ -11,6 +11,7 @@ if __name__ == "__main__":
         import Quartz
         import ApplicationServices
         import AppKit
+        from native import Native
         from desk import ROOT
         assert (ROOT / "web" / "index.html").is_file()
         print("macOS dependencies and web assets available")

@@ -7,6 +7,7 @@ if __name__ == "__main__":
         import mss
         from PIL import Image
         import mss.windows
+        from native import Native
         assert (ROOT / "web" / "index.html").is_file()
         print("Windows dependencies and web assets available")
     else:
