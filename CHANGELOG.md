@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 — One-click startup
+
+- Portable Windows and macOS binaries include Python and capture dependencies.
+- Source launchers automatically prepare local dependencies on first launch.
+- Native permission and owner approval remain mandatory.
+
 ## 1.0.1 — Platform-specific startup
 
 - Separate platform launchers and OS-specific permission messages, no GNOME requirements on Windows or macOS. Reject WSL when trying to control Windows.

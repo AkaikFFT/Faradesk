@@ -18,7 +18,7 @@ import time
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 LEASE = 10
 # Seconds: source settle, hold, threshold step, DnD handshake, target settle.
 DRAG_TIMING = {

@@ -1,14 +1,10 @@
-# FaraDesk 1.0.1 — Windows 10/11
+# FaraDesk 1.0.2 — Windows 10/11 x64
 
-**Запускается в обычной Windows.** GNOME, Linux и Wayland не нужны. Не запускайте через WSL или Linux VM.
+1. Распакуйте весь архив, не удаляйте папку runtime.
+2. Дважды нажмите `start-windows.bat`. В портативном архиве Python и зависимости уже включены, ручная установка и интернет не нужны.
+3. Откройте указанный в терминале адрес в локальном Codex Browser, введите временный код. Нажмите «Подключить экран» и подтвердите Y в локальном терминале. Не запускайте от администратора.
+4. Отключите сеанс или нажмите Ctrl+C по завершении.
 
-1. Установите [Python 3.10+ для Windows](https://www.python.org/downloads/windows/).
-2. Распакуйте архив и дважды нажмите `start-windows.bat`. При первом запуске согласитесь установить зависимости в локальное `.venv`. Не запускайте от администратора.
-3. Откройте Dot в Codex на этом компьютере, встроенный браузер, адрес **http://127.0.0.1:8765**. Введите код из терминала → Войти → Подключить экран.
-4. Подтвердите запрос клавишей Y в **локальном терминале Windows**. По окончании нажмите «Отключить» или Ctrl+C.
+Исходники: при наличии Python 3.10+ launcher автоматически создаёт .venv и устанавливает зависимости. Для этого первого запуска нужен интернет. Реальный захват/ввод — экспериментально.
 
-**English:** Install native Windows Python 3.10+, extract, run `start-windows.bat`, approve installation of missing dependencies in the private virtual environment. Do not run in WSL or as Administrator. Open the Codex Browser on the same host, enter the printed localhost address and code, click Connect screen and approve with Y in the local Windows console. Disconnect when done.
-
-Experimental native adapter; automated tests do not establish interactive desktop compatibility. No UAC or lock-screen bypass.
-
-[Full platform guide](docs/GUIDE.platforms.md) · [Project documentation](README.all-platforms.md)
+**English:** Extract the complete portable archive (keep runtime), double-click start-windows.bat. Python and dependencies are included. Open the printed local URL and pair with the code; authorize that session with Y in the local terminal. Disconnect when done. Do not run as administrator. Source fallback requires Python 3.10+ and internet for automatic first-run setup. Native interactive desktop operation is experimental.

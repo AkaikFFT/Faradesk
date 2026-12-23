@@ -1,6 +1,6 @@
-# FaraDesk 1.0.1 — Ubuntu GNOME Wayland
+# FaraDesk 1.0.2 — Ubuntu GNOME Wayland
 
-Запуск из собственного сеанса GNOME Wayland, без sudo:
+Запустите `bash start.sh` из собственного сеанса GNOME Wayland. Если пакетов не хватает, будет предложена установка с подтверждением. Ручной вариант:
 ```bash
 sudo apt install python3-gi gir1.2-gstreamer-1.0 gstreamer1.0-pipewire gstreamer1.0-plugins-base gstreamer1.0-plugins-good xdg-desktop-portal xdg-desktop-portal-gnome
 bash start.sh

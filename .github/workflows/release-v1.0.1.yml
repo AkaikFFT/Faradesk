@@ -1,13 +1,5 @@
 name: Publish FaraDesk 1.0.1
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/release-v1.0.1.yml'
-      - 'tests/**'
-      - 'desk.py'
-      - 'native.py'
-      - 'hyprland.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,7 +45,7 @@ jobs:
       - run: npm run test:browser
   publish:
     needs: verify
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/tags/v1.0.1'
     runs-on: ubuntu-latest
     permissions:
       contents: write

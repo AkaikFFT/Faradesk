@@ -2,3 +2,4 @@ mss>=10.1,<11
 Pillow>=11,<13
 pyobjc-framework-Quartz>=11,<13; sys_platform == "darwin"
 pyobjc-framework-ApplicationServices>=11,<13; sys_platform == "darwin"
+pyobjc-framework-Cocoa>=11,<13; sys_platform == "darwin"

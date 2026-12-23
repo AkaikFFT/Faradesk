@@ -2,11 +2,17 @@ const { chromium, devices } = require('playwright');
 const { spawn } = require('node:child_process');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
+const directory = fs.mkdtempSync(path.join(os.tmpdir(),'faradesk-fixture-'));
+const ready = path.join(directory,'ready.json');
 const sleep = n=>new Promise(r=>setTimeout(r,n));
 const runner=spawn(process.env.PYTHON || 'python3',['-m','tests.fixture_server'],{
-  cwd:path.join(__dirname,'..'),stdio:['ignore','pipe','inherit'],env:{...process.env,PYTHONIOENCODING:'utf-8'},
+  cwd:path.join(__dirname,'..'),stdio:['ignore','pipe','inherit'],env:{...process.env,PYTHONIOENCODING:'utf-8',FARADESK_TEST_READY_FILE:ready},
 });
-runner.stdout.setEncoding('utf8');
+runner.stdout.resume();
+let startupError;
+runner.on('error',error=>startupError=error);
 const eventLog=async page=>page.evaluate(async()=> (await (await fetch('/api/status')).json()).events||[]);
 async function expectEvent(page,match) {
   for(let i=0;i<30;i++){
@@ -16,17 +22,15 @@ async function expectEvent(page,match) {
   assert.fail('Expected test fixture event not received: '+match.toString());
 }
 async function run(){
-  const {url,code}=await new Promise((resolve,reject)=>{
-    let output='';
-    const timer=setTimeout(()=>reject(new Error('Server did not start within 30 seconds; diagnostics: '+output.replace(/Код из терминала: [^\r\n]+/g,'Код из терминала: [redacted]'))),30000);
-    runner.once('error',error=>{clearTimeout(timer);reject(error);});
-    runner.once('exit',code=>{clearTimeout(timer);reject(new Error('Fixture exited with '+code+': '+output.replace(/Код из терминала: [^\r\n]+/g,'Код из терминала: [redacted]')));});
-    runner.stdout.on('data',data=>{
-      output+=data;
-      const match=output.match(/(http:\/\/127\.0\.0\.1:\d+)[\s\S]*Код из терминала: (\S+)\r?\n/);
-      if(match){clearTimeout(timer);resolve({url:match[1],code:match[2]});}
-    });
-  });
+  let connection;
+  for(let i=0;i<600;i++){
+    if(startupError)throw startupError;
+    if(runner.exitCode!==null)throw new Error('Fixture exited with '+runner.exitCode);
+    if(fs.existsSync(ready)){ connection=JSON.parse(fs.readFileSync(ready,'utf8')); break; }
+    await sleep(100);
+  }
+  assert.ok(connection,'Fixture did not publish readiness within 60 seconds');
+  const {url,code}=connection;
   const browser=await chromium.launch({
     ...(process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} : {}),
     args:process.env.BROWSER_NO_SANDBOX?['--no-sandbox']:[],
@@ -183,4 +187,4 @@ async function run(){
     console.log('Chromium mobile emulation: responsive layout, touchscreen tap, right click, Cyrillic physical keycodes, mismatched layout, switch, virtual keys, logout');
   } finally {await browser.close();}
 }
-run().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>runner.kill('SIGTERM'));
+run().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{runner.kill('SIGTERM');fs.rmSync(directory,{recursive:true,force:true});});

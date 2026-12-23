@@ -1,8 +1,8 @@
-# FaraDesk 1.0.1 — Linux Hyprland (experimental)
+# FaraDesk 1.0.2 — Linux Hyprland (experimental)
 
 GNOME не нужен. Требуется собственный сеанс **Hyprland Wayland**, один активный монитор, XDG ScreenCast Portal и явно предоставленное локальное разрешение ввода.
 
-Arch Linux:
+Запуск `bash start-hyprland.sh` проверит зависимости и предложит их установку с подтверждением. Разрешение на /dev/uinput настраивается отдельно. Ручной вариант на Arch Linux:
 ```bash
 sudo pacman -S --needed python-gobject python-evdev gst-plugin-pipewire gst-plugins-base gst-plugins-good xdg-desktop-portal xdg-desktop-portal-hyprland
 ```

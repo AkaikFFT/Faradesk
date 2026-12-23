@@ -2,7 +2,7 @@
 
 ![FaraDesk — Твой рабочий стол в браузере Codex / Your desktop in Codex Browser](docs/assets/faradesk-sakura-motion.gif)
 
-![FaraDesk 1.0.1](https://img.shields.io/badge/version-1.0.1-86caa8)
+![FaraDesk 1.0.2](https://img.shields.io/badge/version-1.0.2-86caa8)
 ![Python 3](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Ubuntu Wayland](https://img.shields.io/badge/Ubuntu_GNOME_Wayland-verified-5865F2)
 ![Windows / macOS](https://img.shields.io/badge/Windows_%2F_macOS-native_experimental-BA8141)
@@ -45,7 +45,7 @@
 Скачай архив именно для своей системы из [Releases](https://github.com/AkaikFFT/Faradesk/releases/latest). Внутри каждого архива есть свой файл запуска и короткая инструкция README.
 **GNOME и Wayland не нужны в Windows/macOS.** Windows запускать в обычной Windows, не в WSL; macOS — в обычном Terminal. Не запускай Linux-скрипт `start.sh` на Windows или Mac.
 
-**Ubuntu GNOME Wayland.** В терминале обычного пользователя:
+**Ubuntu GNOME Wayland.** Запусти `bash start.sh`: если системных пакетов не хватает, установщик предложит команду и попросит подтверждение. При необходимости установить вручную:
 
 ```bash
 sudo apt install python3-gi gir1.2-gstreamer-1.0 \
@@ -54,23 +54,9 @@ sudo apt install python3-gi gir1.2-gstreamer-1.0 \
 bash start.sh
 ```
 
-**Windows 10/11.** Установи Python 3.10+ для Windows, затем запусти `start-windows.bat` из распакованной папки (не через WSL или Linux). Первый запуск предложит установить зависимости в локальное окружение; либо установи вручную в обычном PowerShell без администратора:
+**Windows 10/11 (x64).** Скачай портативный Windows-x64 ZIP, распакуй целиком и дважды нажми `start-windows.bat`. Python и библиотеки уже внутри; интернет для запуска не требуется. Не запускай от администратора. Для исходников тот же файл запуска автоматически подготовит локальное окружение при наличии Python 3.10+.
 
-```powershell
-py -3 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements-native.txt
-.\start-windows.bat
-```
-
-**macOS.** Python 3.10+ и обычный Terminal:
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-native.txt
-bash start-macos.sh
-```
-
-На macOS разреши захват экрана и управление в «Конфиденциальность и безопасность». Windows/macOS требуют подтверждения конкретного сеанса в локальном терминале. Подробнее: [гайд по платформам](docs/GUIDE.platforms.md).
+**macOS.** Выбери macOS-arm64 для Apple Silicon или macOS-x86_64 для Intel, распакуй целиком и запусти `start-macos.command` двойным кликом (либо `bash start-macos.sh`). Python и библиотеки уже внутри. На macOS разреши захват экрана и управление в «Конфиденциальность и безопасность». Сборки не нотарифицированы Apple; системное предупреждение возможно. Не отключай системную защиту. Для исходников запуск автоматически создаёт локальное окружение при наличии Python 3.10+.
 
 **Hyprland (Linux Wayland).** Нужны XDG ScreenCast Portal для Hyprland, PipeWire/GStreamer, python-evdev, один активный монитор и явно предоставленный пользователю доступ к `/dev/uinput`. См. [отдельный гайд Hyprland](docs/quickstart/Linux-Hyprland.md). Запуск: `bash start-hyprland.sh`; подтверди ввод Y+Enter в терминале и выбор монитора в портале. Не запускай сервер от root.
 
@@ -153,7 +139,7 @@ npm run test:browser
 Download the archive for your operating system from [Releases](https://github.com/AkaikFFT/Faradesk/releases/latest). Every archive includes its own launcher and a short README.
 **Windows and macOS do not require GNOME or Wayland.** Run inside Windows itself, not WSL; on macOS, use its regular Terminal. Do not run Linux’s `start.sh` on Windows or Mac.
 
-**Ubuntu GNOME Wayland.** Run in a regular user terminal:
+**Ubuntu GNOME Wayland.** Run `bash start.sh`: if system packages are missing, the launcher offers installation with explicit confirmation. Manual fallback in a regular user terminal:
 
 ```bash
 sudo apt install python3-gi gir1.2-gstreamer-1.0 \
@@ -162,23 +148,9 @@ sudo apt install python3-gi gir1.2-gstreamer-1.0 \
 bash start.sh
 ```
 
-**Windows 10/11.** Install native Windows Python 3.10+, then run `start-windows.bat` in the extracted folder (not in WSL/Linux). The first launch offers to install dependencies locally, or install them yourself in a regular, non-administrator PowerShell:
+**Windows 10/11 (x64).** Download the portable Windows-x64 ZIP, extract the entire folder and double-click `start-windows.bat`. Python and dependencies are included; no internet is required to launch. Do not run as Administrator. In a source checkout the same launcher installs local dependencies automatically if Python 3.10+ is installed.
 
-```powershell
-py -3 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements-native.txt
-.\start-windows.bat
-```
-
-**macOS.** Python 3.10+ and regular Terminal:
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-native.txt
-bash start-macos.sh
-```
-
-On macOS, grant Screen Recording and Accessibility in Privacy & Security. Windows/macOS require local terminal approval of each session. See the [platform installation guide](docs/GUIDE.platforms.md).
+**macOS.** Choose macOS-arm64 for Apple Silicon or macOS-x86_64 for Intel, extract the whole folder and double-click `start-macos.command` (or run `bash start-macos.sh`). Python and dependencies are included. Grant Screen Recording and Accessibility in Privacy & Security. Builds are not Apple-notarized; an OS warning may appear. Do not disable system security. In a source checkout the launcher sets up dependencies locally if Python 3.10+ is installed.
 
 **Hyprland (Linux Wayland).** Requires Hyprland's XDG ScreenCast Portal, PipeWire/GStreamer, python-evdev, one enabled monitor, and explicitly granted user access to `/dev/uinput`. See the [Hyprland quickstart](docs/quickstart/Linux-Hyprland.md). Run `bash start-hyprland.sh`; approve input with Y+Enter in the terminal and select the monitor in the portal. Do not run the server as root.
 

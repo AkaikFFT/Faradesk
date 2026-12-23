@@ -6,12 +6,13 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 common = ["desk.py","LICENSE","CHANGELOG.md","CONTRIBUTORS.md","README.md"]
 backends={
- "Linux-GNOME":("start.sh","portal.py"),
+ "Linux-GNOME":("start.sh","portal.py","linux_bootstrap.py"),
  "Windows":("start-windows.bat","native.py","requirements-native.txt"),
- "macOS":("start-macos.sh","native.py","requirements-native.txt"),
- "Linux-Hyprland":("start-hyprland.sh","hyprland.py","portal.py","native.py"),
+ "macOS":("start-macos.sh","start-macos.command","native.py","requirements-native.txt"),
+ "Linux-Hyprland":("start-hyprland.sh","hyprland.py","portal.py","native.py","linux_bootstrap.py"),
 }
-version="1.0.1"
+import re
+version=re.search(r'VERSION = "([^"]+)"', (ROOT/"desk.py").read_text()).group(1)
 out=ROOT/"dist";out.mkdir(exist_ok=True)
 tracked=subprocess.check_output(["git","ls-files","-z"],cwd=ROOT).decode().split("\0")
 for platform,specific in backends.items():

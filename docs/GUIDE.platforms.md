@@ -26,14 +26,8 @@ The experimental adapters capture the first monitor only. Window selection, audi
 
 Use ordinary Windows, not WSL; do not run the Linux launcher.
 
-1. Install Python 3.10+ from the official Python distribution, including the Python Launcher.
-2. Extract the archive, open a **regular (not administrator)** terminal in this directory:
-
-   ```powershell
-   py -3 -m venv .venv
-   .venv\Scripts\python.exe -m pip install -r requirements-native.txt
-   .\start-windows.bat
-   ```
+1. Download the Windows-x64 portable ZIP, extract the full folder, and double-click `start-windows.bat`. Python and dependencies are bundled; do not remove runtime.
+2. For a source checkout only, install Python 3.10+; the same launcher prepares local dependencies automatically on first launch.
 
 3. Open http://127.0.0.1:8765 and pair using the local terminal code. Click Connect screen, then in the **local** terminal press Y for the particular session if you recognize the request (N to refuse). Native Windows input is subject to normal privilege boundaries.
 4. Use **Отключить** or Ctrl+C in the terminal to stop.
@@ -43,13 +37,7 @@ Use ordinary Windows, not WSL; do not run the Linux launcher.
 
 Use the macOS Terminal, not a Linux VM or container.
 
-1. Install Python 3.10+ if not already available. From a regular Terminal inside your desktop session:
-
-   ```bash
-   python3 -m venv .venv
-   .venv/bin/python -m pip install -r requirements-native.txt
-   bash start-macos.sh
-   ```
+1. Download the macOS-arm64 (Apple Silicon) or macOS-x86_64 (Intel) portable ZIP, extract fully, then open `start-macos.command` or run `bash start-macos.sh` from Terminal. Python and dependencies are bundled. Source checkout fallback requires Python 3.10+; the launcher installs dependencies locally on first run. Builds are not Apple-notarized; do not disable system security.
 
 2. For real capture and input, grant **Screen Recording** and **Accessibility** in System Settings → Privacy & Security to the app that actually hosts Python (Terminal/Python as shown by macOS). If requested, quit and relaunch the program. These permissions are not granted automatically, and the program refuses to start without them.
 3. Open http://127.0.0.1:8765, pair and click Connect screen. Approve the particular session in the local terminal with **Y then Enter**. Stop with Disconnect or Ctrl+C. You can revoke the OS permissions in System Settings afterward.
