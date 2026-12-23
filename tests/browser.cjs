@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const sleep = n=>new Promise(r=>setTimeout(r,n));
 const runner=spawn(process.env.PYTHON || 'python3',['-m','tests.fixture_server'],{
-  cwd:path.join(__dirname,'..'),stdio:['ignore','pipe','inherit'],
+  cwd:path.join(__dirname,'..'),stdio:['ignore','pipe','inherit'],env:{...process.env,PYTHONIOENCODING:'utf-8'},
 });
 const eventLog=async page=>page.evaluate(async()=> (await (await fetch('/api/status')).json()).events||[]);
 async function expectEvent(page,match) {
@@ -35,6 +35,12 @@ async function run(){
       assert.equal((await page.request.get(url+'/api/frame')).status(),401);
       await page.locator('#password').fill(code);
       await page.getByRole('button',{name:'Войти'}).click();
+      await page.locator('#start').waitFor();
+      const host=await page.evaluate(async()=> (await (await fetch('/api/status')).json()).platform);
+      const note=await page.locator('#subtitle').textContent();
+      const expected=({windows:'Windows',macos:'macOS',hyprland:'Hyprland',linux:'GNOME'})[host];
+      assert.ok(expected && note.includes(expected), 'Platform-specific consent message: '+note);
+      if(host==='windows'||host==='macos')assert.ok(!note.includes('GNOME'));
       await page.locator('#start').click();
       await page.locator('#frame').waitFor();
     }
@@ -163,7 +169,7 @@ async function run(){
     await mobile.getByText('В тексте есть символы другой раскладки.',{exact:false}).waitFor();
     assert.equal(await mobile.locator('#text').inputValue(),'latin');
     await mobile.locator('#switch-lang').tap();
-    await expectEvent(mobile,e=>String(e)==='key,125,0');
+    await expectEvent(mobile,e=>String(e)===('key,'+(process.platform==='darwin'?29:125)+',0'));
     assert.equal(await mobile.locator('#language').inputValue(),'en');
     await mobile.locator('#keyboard-toggle').tap();
     await mobile.locator('#virtual-keys').getByRole('button',{name:'q',exact:true}).tap();

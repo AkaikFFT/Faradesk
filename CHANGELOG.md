@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 — Platform-specific startup
+
+- Separate platform launchers and OS-specific permission messages, no GNOME requirements on Windows or macOS. Reject WSL when trying to control Windows.
+- Improved Windows monitor and cursor handling; improved macOS permission diagnostics and click handling.
+- Separate experimental Hyprland backend with ScreenCast portal, one-monitor input and explicit local permission.
+- Native adapters remain experimental until real Windows/macOS/Hyprland desktop sessions are verified.
+- Release archives now include a platform-specific quick-start README and only the appropriate launcher/backend.
+
 ## 1.0.0 — First public release
 
 - Local desktop streaming and remote input via explicitly approved GNOME RemoteDesktop and ScreenCast portal sessions, PipeWire video and GStreamer JPEG frames.

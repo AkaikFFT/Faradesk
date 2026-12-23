@@ -6,6 +6,8 @@ from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
+import os
+import platform
 from pathlib import Path
 import re
 import secrets
@@ -15,10 +17,8 @@ import threading
 import time
 from urllib.parse import urlsplit
 
-from portal import Portal
-
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 LEASE = 10
 # Seconds: source settle, hold, threshold step, DnD handshake, target settle.
 DRAG_TIMING = {
@@ -64,7 +64,8 @@ def valid(e):
 
 
 class Desk:
-    def __init__(self, backend, fps, width):
+    def __init__(self, backend, fps, width, host_platform="linux"):
+        self.host_platform = host_platform
         self.factory, self.fps, self.width = backend, fps, width
         self.secret, self.cookie = secrets.token_urlsafe(24), secrets.token_urlsafe(32)
         self.lock = threading.RLock()
@@ -80,7 +81,7 @@ class Desk:
             time.sleep(.5)
             with self.lock:
                 if self.backend and self.backend.closed.is_set():
-                    self.stop("GNOME или источник закрыл сеанс.")
+                    self.stop("Система или источник закрыл сеанс.")
                 elif self.backend and time.monotonic() - self.last > LEASE:
                     self.stop("Связь с браузером прервалась. Сеанс закрыт.")
 
@@ -154,7 +155,7 @@ class Desk:
         settle, hold, step, handshake, drop = DRAG_TIMING[profile]
         def pause(seconds):
             if backend.closed.wait(seconds):
-                raise RuntimeError("GNOME закрыл сеанс.")
+                raise RuntimeError("Система закрыла сеанс.")
         def move_toward(ratio):
             backend.event(("move", x + (tx-x)*ratio, y + (ty-y)*ratio))
         try:
@@ -191,7 +192,7 @@ class Desk:
                 self.held.discard(entry)
         def pause(seconds):
             if backend.closed.wait(seconds):
-                raise RuntimeError("GNOME закрыл сеанс.")
+                raise RuntimeError("Система закрыла сеанс.")
         try:
             for code, shift in strokes:
                 if shift:
@@ -209,9 +210,10 @@ class Desk:
     def switch_layout(self):
         self.release()
         backend = self.backend
-        self.held.add(("key",125))
+        modifier = 29 if self.host_platform == "macos" else 125
+        self.held.add(("key",modifier))
         try:
-            backend.event(("key",125,1))
+            backend.event(("key",modifier,1))
             self.held.add(("key",57))
             backend.event(("key",57,1))
             backend.closed.wait(.065)
@@ -249,14 +251,14 @@ class Desk:
                     if event[0] in ("key", "button", "symbol") and not event[2]:
                         self.held.discard(k)
                 except Exception:
-                    self.stop("Не удалось передать ввод в GNOME.")
+                    self.stop("Не удалось передать ввод в систему.")
                     return False
             return True
 
     def status(self):
         with self.lock:
             self.last = time.monotonic()
-            return {"state": self.state, "note": self.note, "fps": self.fps}
+            return {"state": self.state, "note": self.note, "fps": self.fps, "platform": self.host_platform}
 
 
 ASSETS = {
@@ -411,9 +413,27 @@ class Server(ThreadingHTTPServer):
             self.hosts[self.tunnel_host] = tunnel
 
 
+def select_backend(requested="auto", system=None, release=None, environ=None):
+    """Select an adapter for the actual host, never silently cross OS boundaries."""
+    system = sys.platform if system is None else system
+    release = platform.release() if release is None else release
+    environ = os.environ if environ is None else environ
+    if system.startswith("linux") and ("microsoft" in release.lower() or environ.get("WSL_INTEROP") or environ.get("WSL_DISTRO_NAME")):
+        raise ValueError("WSL не поддерживает управление рабочим столом Windows. Запусти start-windows.bat в обычном Windows, не в WSL.")
+    actual = {"win32": "windows", "darwin": "macos"}.get(system)
+    if system.startswith("linux"):
+        actual = "hyprland" if environ.get("HYPRLAND_INSTANCE_SIGNATURE") or "hyprland" in environ.get("XDG_CURRENT_DESKTOP", "").lower() else "linux"
+    if not actual:
+        raise ValueError(f"Неподдерживаемая ОС: {system}.")
+    if requested != "auto" and requested != actual:
+        raise ValueError(f"Этот запуск предназначен для {requested}, сейчас {actual}. Используй файл запуска для своей системы.")
+    return actual
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"FaraDesk {VERSION}")
+    parser.add_argument("--backend", choices=("auto","linux","windows","macos","hyprland"), default="auto", help="Явный выбор интерфейса для своей ОС")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--fps", type=int, default=12, choices=range(3, 25), metavar="3–24")
     parser.add_argument("--width", type=int, default=1280, choices=range(480, 1921), metavar="480–1920")
@@ -421,13 +441,24 @@ def main():
     args = parser.parse_args()
     if args.tunnel_origin and not re.fullmatch(r"https://[a-z0-9-]+\.[a-z0-9-]+\.ts\.net", args.tunnel_origin):
         parser.error("--tunnel-origin ожидает точный адрес https://компьютер.сеть.ts.net без /")
-    if sys.platform in ("win32", "darwin"):
+    try:
+        selected = select_backend(args.backend)
+    except ValueError as error:
+        parser.error(str(error))
+    if selected in ("windows", "macos"):
         from native import Native
         factory = Native
+    elif selected == "hyprland":
+        try:
+            from hyprland import Hyprland
+        except ImportError as error:
+            parser.error(f"Адаптер Hyprland недоступен: {error}")
+        factory = Hyprland
     else:
+        from portal import Portal
         factory = Portal
-    with Server(args.port, Desk(factory, args.fps, args.width), args.tunnel_origin) as server:
-        print(f"Фара Деск {VERSION}: http://127.0.0.1:{server.server_port}\nКод из терминала: {server.desk.secret}\nCtrl+C: остановить всё.", flush=True)
+    with Server(args.port, Desk(factory, args.fps, args.width, selected), args.tunnel_origin) as server:
+        print(f"Фара Деск {VERSION} [{selected}]: http://127.0.0.1:{server.server_port}\nКод из терминала: {server.desk.secret}\nCtrl+C: остановить всё.", flush=True)
         if args.tunnel_origin:
             print(f"Дополнительно разрешён HTTPS-адрес приватного прокси: {args.tunnel_origin}", flush=True)
         def quit_server(*_):

@@ -14,6 +14,7 @@ try{
   }
 }catch{}
 const save=()=>{try{localStorage.setItem('fara-desk-settings-v1',JSON.stringify(settings));}catch{}};
+let hostPlatform='unknown';
 let authenticated=false,state='off',generation=0,url=null,statusBusy=false;
 let queue=[],sending=false,tracked=new Map(),latches=new Set(),pointer=null,pendingMove=null;
 let rightClick=false,drag=false,raf=0,localNote='';
@@ -29,15 +30,22 @@ async function request(path,data,keepalive=false){
 async function errorText(response){try{return (await response.json()).error||'Ошибка подключения.';}catch{return 'Ошибка подключения.';}}
 function paint(data={}){
   const before=state;
+  if(['linux','windows','macos','hyprland'].includes(data.platform))hostPlatform=data.platform;
+  const consent={linux:'Подтверди экран и управление в системном диалоге GNOME.',windows:'Подтверди сеанс в локальном терминале Windows (Y или N).',macos:'Подтверди сеанс в локальном Terminal (Y или N). Для захвата и ввода нужны разрешения macOS.',hyprland:'Подтверди захват экрана в системном диалоге Hyprland и локальное управление.'};
+  const permission={linux:'Нужно разрешение Ubuntu GNOME Wayland.',windows:'Нужно подтверждение владельца в терминале Windows.',macos:'Нужно подтверждение владельца и разрешения Screen Recording / Accessibility в macOS.',hyprland:'Нужно подтверждение владельца и разрешение Hyprland.'};
+  const shortcut=hostPlatform==='macos'?'Ctrl+Пробел':hostPlatform==='hyprland'?'Super+Пробел (если настроено)':'Super/Win+Пробел';
+  $('switch-lang').title=shortcut;
+  $('language').setAttribute('aria-label','Раскладка системы');
+  document.querySelector('[data-chord="MetaLeft"]').textContent=hostPlatform==='macos'?'Cmd':hostPlatform==='windows'?'Win':'Super';
   state=authenticated?data.state||'off':'off';
   $('status').dataset.state=state;
-  $('status').textContent=({on:'Подключён',waiting:'GNOME…',off:'Не подключён'})[state];
+  $('status').textContent=({on:'Подключён',waiting:'Ожидание…',off:'Не подключён'})[state];
   $('pair').hidden=authenticated;$('session-controls').hidden=!authenticated;
   $('start').hidden=!authenticated||state!=='off';
   $('subtitle').textContent=!authenticated?'Код из терминала.':
-    state==='waiting'?'Подтверди экран и управление в GNOME.':
+    state==='waiting'?(consent[hostPlatform]||'Подтверди подключение на компьютере.'):
     state==='on'?'Подключение…':
-    'Разрешение GNOME обязательно.';
+    (permission[hostPlatform]||'Необходимо разрешение владельца.');
   $('stop').disabled=state==='off';
   $('quick-drag').disabled=state!=='on';
   if(!authenticated){$('settings').hidden=true;}
@@ -180,7 +188,7 @@ async function flush(){
         if(typing||switching)noteTyping('Ввод не подтверждён: проверь подключение.');
         queue=[];break;
       }
-      if(typing&&!queue.some(e=>e[0]==='typing'))noteTyping('Клавиши отправлены. Проверь текст в Ubuntu.');
+      if(typing&&!queue.some(e=>e[0]==='typing'))noteTyping('Клавиши отправлены. Проверь текст на компьютере.');
     }
   }catch{queue=[];dragBusy=false;releaseLocal(); noteTyping('Связь прервана. Проверь, что напечаталось.'); await status();}
   finally{sending=false;}
@@ -266,7 +274,7 @@ function renderLanguage(){
 }
 function sendText(value){
   const strokes=textStrokes(value,settings.language);
-  if(!strokes){noteTyping('В тексте есть символы другой раскладки. Выбери соответствующую в Ubuntu и на сайте, либо отправь текст частями.');return false;}
+  if(!strokes){noteTyping('В тексте есть символы другой раскладки. Выбери соответствующую в системе и на сайте, либо отправь текст частями.');return false;}
   if(strokes.length>120){noteTyping('За раз можно отправить до 120 символов.');return false;}
   // Text always starts with released modifiers, not a lingering Ctrl or Shift.
   releaseLocal();
@@ -274,14 +282,14 @@ function sendText(value){
   if(strokes.length)noteTyping('Отправляю клавиши…');
   return true;
 }
-$('language').onchange=e=>{settings.language=e.target.value;save();renderLanguage();noteTyping('Убедись, что индикатор GNOME показывает ту же раскладку.');};
+$('language').onchange=e=>{settings.language=e.target.value;save();renderLanguage();noteTyping('Убедись, что системный индикатор показывает ту же раскладку.');};
 $('switch-lang').onclick=()=>{
   if(!active()||dragPick||dragBusy)return;
   clearInput();
   send(['layout']);
   settings.language=settings.language==='ru'?'en':'ru';
   save();renderLanguage();
-  noteTyping('Переключение отправлено. Проверь индикатор GNOME; если раскладка другая, укажи её вручную.');
+  noteTyping('Переключение отправлено. Проверь системный индикатор; если раскладка другая, укажи её вручную.');
 };
 $('extra-toggle').onclick=()=>{
   $('extra-keys').hidden=!$('extra-keys').hidden;

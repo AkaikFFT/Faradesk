@@ -2,10 +2,11 @@
 
 ![FaraDesk — Твой рабочий стол в браузере Codex / Your desktop in Codex Browser](docs/assets/faradesk-sakura-motion.gif)
 
-![FaraDesk 1.0](https://img.shields.io/badge/version-1.0-86caa8)
+![FaraDesk 1.0.1](https://img.shields.io/badge/version-1.0.1-86caa8)
 ![Python 3](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Ubuntu Wayland](https://img.shields.io/badge/Ubuntu_GNOME_Wayland-verified-5865F2)
-![Windows / macOS](https://img.shields.io/badge/Windows_%2F_macOS-experimental-BA8141)
+![Windows / macOS](https://img.shields.io/badge/Windows_%2F_macOS-native_experimental-BA8141)
+![Hyprland](https://img.shields.io/badge/Hyprland-experimental-BA8141)
 [![MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
 [Русский](#русский) · [English](#english)
@@ -28,6 +29,7 @@
 | Ubuntu GNOME Wayland | `start.sh` | Проверено на реальном рабочем столе |
 | Windows 10/11 | `start-windows.bat` | Экспериментально, на реальной ОС не проверено |
 | macOS | `start-macos.sh` | Экспериментально, на реальной ОС не проверено |
+| Linux Hyprland (Wayland) | `start-hyprland.sh` | Экспериментально, на реальном рабочем столе не проверено |
 
 ### Возможности
 
@@ -40,6 +42,9 @@
 
 ### Установка и запуск
 
+Скачай архив именно для своей системы из [Releases](https://github.com/AkaikFFT/Faradesk/releases/latest). Внутри каждого архива есть свой файл запуска и короткая инструкция README.
+**GNOME и Wayland не нужны в Windows/macOS.** Windows запускать в обычной Windows, не в WSL; macOS — в обычном Terminal. Не запускай Linux-скрипт `start.sh` на Windows или Mac.
+
 **Ubuntu GNOME Wayland.** В терминале обычного пользователя:
 
 ```bash
@@ -49,7 +54,7 @@ sudo apt install python3-gi gir1.2-gstreamer-1.0 \
 bash start.sh
 ```
 
-**Windows 10/11.** Python 3.10+ и стандартный терминал, без администратора:
+**Windows 10/11.** Установи Python 3.10+ для Windows, затем запусти `start-windows.bat` из распакованной папки (не через WSL или Linux). Первый запуск предложит установить зависимости в локальное окружение; либо установи вручную в обычном PowerShell без администратора:
 
 ```powershell
 py -3 -m venv .venv
@@ -67,6 +72,8 @@ bash start-macos.sh
 
 На macOS разреши захват экрана и управление в «Конфиденциальность и безопасность». Windows/macOS требуют подтверждения конкретного сеанса в локальном терминале. Подробнее: [гайд по платформам](docs/GUIDE.platforms.md).
 
+**Hyprland (Linux Wayland).** Нужны XDG ScreenCast Portal для Hyprland, PipeWire/GStreamer, python-evdev, один активный монитор и явно предоставленный пользователю доступ к `/dev/uinput`. См. [отдельный гайд Hyprland](docs/quickstart/Linux-Hyprland.md). Запуск: `bash start-hyprland.sh`; подтверди ввод Y+Enter в терминале и выбор монитора в портале. Не запускай сервер от root.
+
 ### Подключение ChatGPT Dot через Codex
 
 1. Запусти FaraDesk с помощью файла запуска для своей ОС. Оставь терминал открытым: в нём появятся адрес и временный код подключения.
@@ -82,7 +89,7 @@ bash start-macos.sh
 
 **Групповой перенос:** включи Ctrl, выбери файлы, выключи Ctrl. Нажми «Перенос в 2 клика», выбери один выделенный файл и затем свободную точку назначения. Esc отменяет перенос. Предустановки: 565, 755 или 1145 мс внутренних задержек.
 
-**Ввод на русском:** сначала выбери соответствующую системную раскладку, затем RU в FaraDesk; для английского — EN. Кнопка ⇄ посылает Super+Space, если это сочетание настроено в GNOME. Системная раскладка определяет фактический ввод.
+**Ввод на русском:** сначала выбери соответствующую системную раскладку, затем RU в FaraDesk; для английского — EN. Кнопка ⇄ использует Win/Super+Space на Windows/GNOME и Ctrl+Space на macOS; на Hyprland сочетание зависит от конфигурации. Системная раскладка определяет фактический ввод.
 
 ### Безопасность
 
@@ -130,6 +137,7 @@ npm run test:browser
 | Ubuntu GNOME Wayland | `start.sh` | Verified on a real desktop |
 | Windows 10/11 | `start-windows.bat` | Experimental, not verified on real Windows |
 | macOS | `start-macos.sh` | Experimental, not verified on real macOS |
+| Linux Hyprland (Wayland) | `start-hyprland.sh` | Experimental, not verified on a real desktop |
 
 ### Features
 
@@ -142,6 +150,9 @@ npm run test:browser
 
 ### Installation
 
+Download the archive for your operating system from [Releases](https://github.com/AkaikFFT/Faradesk/releases/latest). Every archive includes its own launcher and a short README.
+**Windows and macOS do not require GNOME or Wayland.** Run inside Windows itself, not WSL; on macOS, use its regular Terminal. Do not run Linux’s `start.sh` on Windows or Mac.
+
 **Ubuntu GNOME Wayland.** Run in a regular user terminal:
 
 ```bash
@@ -151,7 +162,7 @@ sudo apt install python3-gi gir1.2-gstreamer-1.0 \
 bash start.sh
 ```
 
-**Windows 10/11.** Python 3.10+ and a regular terminal, not administrator:
+**Windows 10/11.** Install native Windows Python 3.10+, then run `start-windows.bat` in the extracted folder (not in WSL/Linux). The first launch offers to install dependencies locally, or install them yourself in a regular, non-administrator PowerShell:
 
 ```powershell
 py -3 -m venv .venv
@@ -169,6 +180,8 @@ bash start-macos.sh
 
 On macOS, grant Screen Recording and Accessibility in Privacy & Security. Windows/macOS require local terminal approval of each session. See the [platform installation guide](docs/GUIDE.platforms.md).
 
+**Hyprland (Linux Wayland).** Requires Hyprland's XDG ScreenCast Portal, PipeWire/GStreamer, python-evdev, one enabled monitor, and explicitly granted user access to `/dev/uinput`. See the [Hyprland quickstart](docs/quickstart/Linux-Hyprland.md). Run `bash start-hyprland.sh`; approve input with Y+Enter in the terminal and select the monitor in the portal. Do not run the server as root.
+
 ### Connect ChatGPT Dot through Codex
 
 1. Run the FaraDesk launcher for your operating system. Keep the terminal open: it prints the URL and a temporary pairing code.
@@ -184,7 +197,7 @@ If the port is occupied by a previous instance, stop your own old instance or us
 
 **Group transfer:** enable Ctrl, select files, disable Ctrl, then click two-click transfer, select one of the files and an empty destination. Esc cancels. Internal timing presets: 565, 755 or 1145 ms.
 
-**Russian typing:** select the corresponding OS input source first, then RU in FaraDesk; use EN for English. The ⇄ button sends Super+Space if configured in GNOME. The system layout determines actual input.
+**Russian typing:** select the corresponding OS input source first, then RU in FaraDesk; use EN for English. The ⇄ button uses Win/Super+Space on Windows/GNOME, Ctrl+Space on macOS; on Hyprland the actual shortcut depends on your configuration. The system layout determines actual input.
 
 ### Security
 

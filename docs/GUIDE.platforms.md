@@ -17,11 +17,14 @@
 | Ubuntu GNOME Wayland | XDG RemoteDesktop / ScreenCast, PipeWire | **Verified in a real GNOME session with owner approval**; regression suite also passed |
 | Windows 10/11 | Native Windows SendInput + MSS screenshots | **Experimental; not run on real Windows** |
 | macOS | CoreGraphics/Quartz events + MSS screenshots | **Experimental; not run on real macOS** |
-| All three | Isolated test fixtures (development only) | Automated tests run on Linux; CI matrix covers the browser interface without operating-system input |
+| Hyprland Wayland | Hyprland ScreenCast portal + explicit user input permission | **Experimental; not run on a real Hyprland desktop** |
+| All platforms | Isolated test fixtures (development only) | Automated tests run on Linux; CI matrix covers the browser interface without operating-system input |
 
 The experimental adapters capture the first monitor only. Window selection, audio, multiple monitors and high-frame-rate gaming are not implemented. They cannot bypass secure desktops, lock screens, UAC, macOS privacy permissions, or system shortcuts. Some OS-specific shortcuts and layouts may differ.
 
-## Windows
+## Windows — native; no GNOME or Wayland
+
+Use ordinary Windows, not WSL; do not run the Linux launcher.
 
 1. Install Python 3.10+ from the official Python distribution, including the Python Launcher.
 2. Extract the archive, open a **regular (not administrator)** terminal in this directory:
@@ -36,7 +39,9 @@ The experimental adapters capture the first monitor only. Window selection, audi
 4. Use **Отключить** or Ctrl+C in the terminal to stop.
 
 
-## macOS
+## macOS — native; no GNOME or Wayland
+
+Use the macOS Terminal, not a Linux VM or container.
 
 1. Install Python 3.10+ if not already available. From a regular Terminal inside your desktop session:
 
@@ -50,12 +55,16 @@ The experimental adapters capture the first monitor only. Window selection, audi
 3. Open http://127.0.0.1:8765, pair and click Connect screen. Approve the particular session in the local terminal with **Y then Enter**. Stop with Disconnect or Ctrl+C. You can revoke the OS permissions in System Settings afterward.
 
 
+## Hyprland — separate Linux Wayland adapter
+
+See the [Hyprland quickstart](quickstart/Linux-Hyprland.md) for packages, monitor requirements, consent and /dev/uinput access.
+
 ## Безопасность и подключение
 
 Используй только свой компьютер или тот, на управление которым владелец явно дал разрешение. Терминал должен быть открыт локально, а владелец подтверждает каждый запуск захвата/ввода самостоятельно. Не используй автозапуск, повышенные привилегии, публичные порты или попытки обойти экран блокировки. Для другого устройства используй только отдельно включённый приватный HTTPS согласно основной инструкции.
 
 ## Platform notes
 
-The browser’s EN/RU selection describes the OS's current physical input source; select the source manually using the OS indicator. Windows/macOS have different shortcuts, so the GNOME Super+Space shortcut is not guaranteed. macOS Control and Command are distinct; use Super for Command. Existing mouse and keyboard permissions apply. The private network and session rules are identical to the Linux backend.
+The browser’s EN/RU selection describes the OS's current physical input source; select the source manually using the OS indicator. Windows uses Win+Space; macOS uses Ctrl+Space, if enabled. Hyprland uses the system-configured shortcut; always verify the selected layout. macOS Control and Command are distinct; use Super for Command. Existing mouse and keyboard permissions apply. The private network and session rules are identical to the Linux backend.
 
 References: [Microsoft SendInput](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-sendinput), [Apple screen recording settings](https://support.apple.com/guide/mac-help/control-access-to-screen-recording-mchld6aa7d23/mac), [MSS](https://python-mss.readthedocs.io/).

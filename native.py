@@ -80,15 +80,62 @@ def terminal_consent(closed):
         CONSENT_LOCK.release()
 
 
+def windows_primary_monitor(monitors):
+    """Select the real primary display (Win32 coordinates start at 0,0).
+
+    MSS's index zero spans the virtual desktop; monitor index one is not
+    guaranteed to be primary on every multi-monitor configuration.
+    """
+    displays = list(monitors[1:])
+    if not displays:
+        raise RuntimeError("No interactive Windows display was found.")
+    for monitor in displays:
+        if monitor.get("left") == 0 and monitor.get("top") == 0:
+            return dict(monitor)
+    return dict(displays[0])
+
+
+def draw_windows_cursor(image, point, monitor, draw):
+    """MSS GDI capture omits the pointer. Draw a small visible position marker."""
+    if point is None:
+        return
+    x, y = point
+    left, top = monitor["left"], monitor["top"]
+    if not (left <= x < left + monitor["width"] and top <= y < top + monitor["height"]):
+        return
+    x = round((x-left) * image.width / monitor["width"])
+    y = round((y-top) * image.height / monitor["height"])
+    scale = max(.7, min(1.3, image.width/1280))
+    points = [(x+round(dx*scale),y+round(dy*scale)) for dx,dy in
+              ((0,0),(0,19),(5,14),(9,20),(12,18),(8,12),(15,12))]
+    draw.Draw(image).polygon(points, fill="white", outline="black", width=1)
+
+
 class WindowsInput:
     def __init__(self):
         import ctypes as c
         from ctypes import wintypes as w
         self.c, self.u = c, c.WinDLL("user32", use_last_error=True)
+        # Request per-monitor physical coordinates before the capture starts.
+        # Windows can refuse a second DPI setting if one is already established.
         try:
-            self.u.SetProcessDpiAwarenessContext(c.c_void_p(-4))
+            awareness = self.u.SetProcessDpiAwarenessContext
+            awareness.argtypes = [c.c_void_p]
+            awareness.restype = w.BOOL
+            awareness(c.c_void_p(-4))  # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
         except AttributeError:
-            self.u.SetProcessDPIAware()
+            try:
+                c.WinDLL("shcore").SetProcessDpiAwareness(2)
+            except (AttributeError, OSError):
+                self.u.SetProcessDPIAware()
+        self.u.SetCursorPos.argtypes = [c.c_int, c.c_int]
+        self.u.SetCursorPos.restype = w.BOOL
+        class CursorInfo(c.Structure):
+            _fields_ = [("cbSize", w.DWORD), ("flags", w.DWORD),
+                        ("hCursor", w.HANDLE), ("ptScreenPos", w.POINT)]
+        self.CursorInfo = CursorInfo
+        self.u.GetCursorInfo.argtypes = [c.POINTER(CursorInfo)]
+        self.u.GetCursorInfo.restype = w.BOOL
         # Win32 INPUT is a union with pointer-sized dwExtraInfo; use ABI-correct size.
         class Mouse(c.Structure):
             _fields_=[("dx",w.LONG),("dy",w.LONG),("data",w.DWORD),("flags",w.DWORD),
@@ -113,6 +160,16 @@ class WindowsInput:
         if self.u.SendInput(1,self.c.byref(event),self.c.sizeof(event))!=1:
             raise OSError("Windows rejected input (secure or elevated desktop may be inaccessible).")
 
+    def cursor_position(self):
+        info = self.CursorInfo()
+        info.cbSize = self.c.sizeof(info)
+        if self.u.GetCursorInfo(self.c.byref(info)) and info.flags & 1:
+            return info.ptScreenPos.x, info.ptScreenPos.y
+        return None
+
+    def select_monitor(self, monitors):
+        return windows_primary_monitor(monitors)
+
     def move(self,x,y):
         if not self.u.SetCursorPos(round(x), round(y)):
             raise OSError("Windows rejected pointer position")
@@ -126,24 +183,61 @@ class WindowsInput:
         self.send(0,self.Mouse(0,0,delta & 0xffffffff,0x800 if axis==0 else 0x1000,0,0))
 
     def key(self,code,down):
+        # Pause uses an E1 scan sequence; SendInput's extended-key bit is E0
+        # only. Use its documented virtual key instead of inventing a scan.
+        if code == 119:
+            self.send(1,self.Key(0x13,0,0 if down else 2,0,0))
+            return
         scan,extended=win_scan(code)
         self.send(1,self.Key(0,scan,8|(1 if extended else 0)|(0 if down else 2),0,0))
+
+
+def require_macos_permissions(q, ax):
+    """Request the normal macOS permissions, never bypass them.
+
+    Called only after the owner has approved this session in the local terminal.
+    A first-run application must request access to be added to System Settings;
+    a preflight query alone does not register it.
+    """
+    if not hasattr(q, "CGPreflightScreenCaptureAccess"):
+        raise RuntimeError("FaraDesk requires macOS 10.15+ for screen recording permissions.")
+    if not q.CGPreflightScreenCaptureAccess():
+        q.CGRequestScreenCaptureAccess()
+    if not ax.AXIsProcessTrusted():
+        ax.AXIsProcessTrustedWithOptions({ax.kAXTrustedCheckOptionPrompt: True})
+    missing=[]
+    if not q.CGPreflightScreenCaptureAccess():
+        missing.append("Screen & System Audio Recording (Screen Recording on older macOS)")
+    if not ax.AXIsProcessTrusted():
+        missing.append("Accessibility")
+    if missing:
+        raise RuntimeError(
+            "macOS permissions required: " + "; ".join(missing) +
+            ". Open System Settings → Privacy & Security, allow the Terminal/Python "
+            "app shown by macOS, fully quit and relaunch FaraDesk, then connect again."
+        )
 
 
 class MacInput:
     def __init__(self):
         import Quartz as q
-        from ApplicationServices import AXIsProcessTrusted
+        import ApplicationServices as ax
         self.q=q
-        if not q.CGPreflightScreenCaptureAccess():
-            raise RuntimeError("Enable Screen Recording for the terminal/Python in macOS Privacy & Security, then relaunch.")
-        if not AXIsProcessTrusted():
-            raise RuntimeError("Enable Accessibility for the terminal/Python in macOS Privacy & Security, then relaunch.")
+        require_macos_permissions(q, ax)
         self.point=q.CGEventGetLocation(q.CGEventCreate(None))
         self.buttons=set()
         self.keys=set()
+        self.clicks={}
+        # Use the user's configured macOS double-click interval when available.
+        try:
+            from AppKit import NSEvent
+            self.click_interval=float(NSEvent.doubleClickInterval())
+        except (ImportError, AttributeError):
+            self.click_interval=.5
 
     def post(self,event):
+        if event is None:
+            raise RuntimeError("macOS could not create the requested input event.")
         self.q.CGEventPost(self.q.kCGHIDEventTap,event)
 
     def move(self,x,y):
@@ -162,7 +256,23 @@ class MacInput:
             273:(q.kCGEventRightMouseDown,q.kCGEventRightMouseUp,q.kCGMouseButtonRight),
             274:(q.kCGEventOtherMouseDown,q.kCGEventOtherMouseUp,q.kCGMouseButtonCenter)}
         d,u,b=events[code]
-        self.post(q.CGEventCreateMouseEvent(None,d if down else u,self.point,b))
+        event=q.CGEventCreateMouseEvent(None,d if down else u,self.point,b)
+        if event is None:
+            raise RuntimeError("macOS could not create a mouse event.")
+        now=time.monotonic()
+        point=(self.point[0], self.point[1])
+        previous=self.clicks.get(code)
+        count=previous[2] if previous else 1
+        if down:
+            count=1
+            if (previous and now-previous[0]<=self.click_interval
+                    and abs(point[0]-previous[1][0])<=4
+                    and abs(point[1]-previous[1][1])<=4):
+                count=min(3,previous[2]+1)
+            self.clicks[code]=(now,point,count)
+        # macOS apps require the Quartz click-state field for double clicks.
+        q.CGEventSetIntegerValueField(event,q.kCGMouseEventClickState,count)
+        self.post(event)
         if down:self.buttons.add(code)
         else:self.buttons.discard(code)
 
@@ -218,7 +328,9 @@ class Native:
     def pump(self):
         try:
             with self.mss.mss() as sct:
-                self.monitor=dict(sct.monitors[1])
+                select_monitor = getattr(self.driver, "select_monitor", None)
+                self.monitor = (select_monitor(sct.monitors) if select_monitor
+                                else dict(sct.monitors[1]))
                 self.size=(self.monitor["width"],self.monitor["height"])
                 w=min(self.width,self.size[0])
                 h=max(1,round(w*self.size[1]/self.size[0]))
@@ -228,6 +340,10 @@ class Native:
                     image=self.Image.frombytes("RGB",captured.size,captured.rgb)
                     if image.size!=(w,h):
                         image=image.resize((w,h),self.Image.Resampling.BILINEAR)
+                    if isinstance(self.driver, WindowsInput):
+                        from PIL import ImageDraw
+                        draw_windows_cursor(image, self.driver.cursor_position(),
+                                            self.monitor, ImageDraw)
                     out=io.BytesIO()
                     image.save(out,"JPEG",quality=68)
                     self.frame=out.getvalue()

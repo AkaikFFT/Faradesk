@@ -1,0 +1,77 @@
+name: Publish FaraDesk 1.0.1
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-v1.0.1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: faradesk-release-v101
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHON: python
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - if: runner.os != 'Linux'
+        run: python -m pip install -r requirements-native.txt
+      - if: runner.os == 'Windows'
+        run: cmd /c start-windows.bat --version
+      - if: runner.os == 'macOS'
+        run: bash start-macos.sh --version
+      - if: runner.os == 'Linux'
+        run: python desk.py --backend linux --version
+      - run: python -m unittest discover -s tests -v
+      - run: npm ci
+      - if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+      - if: runner.os != 'Linux'
+        run: npx playwright install chromium
+      - run: npm run test:browser
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/package_release.py
+      - name: Publish four separate archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v1.0.1 already exists; not overwriting it."
+            exit 0
+          fi
+          gh release create v1.0.1 dist/FaraDesk-v1.0.1-*.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "FaraDesk 1.0.1 — native platforms" \
+            --notes "Four separate platform archives: Ubuntu GNOME Wayland, Windows, macOS, and Hyprland. Windows/macOS have native launchers and OS-specific permissions, no GNOME dependence. Automated CI tests do not verify real native desktop operation. Hyprland, Windows and macOS remain experimental."
