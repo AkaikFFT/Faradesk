@@ -1,5 +1,7 @@
 # FaraDesk
 
+![FaraDesk — Твой рабочий стол в браузере Codex / Your desktop in Codex Browser](docs/assets/faradesk-banner.gif)
+
 ![FaraDesk 1.0](https://img.shields.io/badge/version-1.0-86caa8)
 ![Python 3](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Ubuntu Wayland](https://img.shields.io/badge/Ubuntu_GNOME_Wayland-verified-5865F2)
@@ -10,7 +12,7 @@
 
 ![FaraDesk — интерфейс / interface](docs/screenshots/codex-browser.jpg)
 
-*FaraDesk в браузере Codex (ранняя сборка интерфейса) / FaraDesk running in Codex Browser (earlier interface build).*
+*FaraDesk в браузере Codex / FaraDesk running in Codex Browser.*
 
 > **RU:** FaraDesk работает с ChatGPT Dot через браузер Codex. Сам локальный сервер, передача изображения и ввод не выполняют запросов к ChatGPT API и не расходуют лимит сообщений ChatGPT. Использование Dot/Codex регулируется лимитами аккаунта.
 >
