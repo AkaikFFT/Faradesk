@@ -112,6 +112,8 @@ npm run test:browser
 
 Вопросы, предложения и обратная связь: [Telegram @AkaikFFT](https://t.me/AkaikFFT).
 
+Участники проекта: [CONTRIBUTORS.md](CONTRIBUTORS.md).
+
 Лицензия: [MIT](LICENSE).
 
 ---
@@ -211,6 +213,8 @@ Tests cover pairing, input validation, disconnects, transfers and the browser UI
 - [Changelog](CHANGELOG.md)
 
 Questions, suggestions and feedback: [Telegram @AkaikFFT](https://t.me/AkaikFFT).
+
+Project credits: [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 License: [MIT](LICENSE).
 
