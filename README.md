@@ -21,6 +21,10 @@ FaraDesk streams your own monitor into the built-in Codex browser and relays mou
 
 **FaraDesk — транслятор рабочего стола с двусторонним управлением:** передаёт изображение монитора во встроенный браузер Codex, а команды мыши и клавиатуры возвращает на компьютер. Сервер запускается локально; сам интерфейс открывается в Codex Browser.
 
+![FaraDesk interface with live-view toolbar](docs/screenshots/controls.png)
+
+*FaraDesk browser interface: verified Chromium screenshot with a neutral test frame (not the owner's private desktop). The same controls are available in Codex Browser. / Интерфейс FaraDesk с нейтральным тестовым кадром; штатный режим использует реальный рабочий стол.*
+
 ## English
 
 ### Platform status
