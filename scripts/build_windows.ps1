@@ -16,7 +16,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Portable smoke test failed' }
 Move-Item "$bundle/runtime/FaraDesk" "$bundle/runtime-temp"
 Remove-Item "$bundle/runtime"
 Move-Item "$bundle/runtime-temp" "$bundle/runtime"
-cmd /c "$bundle\start-windows.bat" --version
+& (Join-Path (Resolve-Path $bundle).Path "start-windows.bat") --version
 if ($LASTEXITCODE -ne 0) { throw 'Launcher failed' }
 Compress-Archive -Path $bundle -DestinationPath "$bundle.zip" -Force
 python -m zipfile -t "$bundle.zip"
@@ -29,7 +29,7 @@ try {
     $unpacked = Join-Path $checkDir (Split-Path $bundle -Leaf)
     python scripts/smoke_portable.py "$unpacked/runtime/FaraDesk.exe"
     if ($LASTEXITCODE -ne 0) { throw 'Extracted executable smoke test failed' }
-    cmd /c "$unpacked\start-windows.bat" --version
+    & (Join-Path $unpacked "start-windows.bat") --version
     if ($LASTEXITCODE -ne 0) { throw 'Extracted launcher failed' }
 } finally {
     Remove-Item -Recurse -Force $checkDir -ErrorAction SilentlyContinue
