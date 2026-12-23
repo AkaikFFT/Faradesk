@@ -139,6 +139,12 @@ GNOME controls permission and screen selection; no compositor protections are by
 - [GNOME keyboard layouts](https://help.gnome.org/gnome-help/keyboard-layouts.html.en)
 - [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve)
 
+## Contact / Связь
+
+Questions, feedback or help getting started? Contact the project author on [Telegram @AkaikFFT](https://t.me/AkaikFFT).
+
+Возникли вопросы по запуску или использованию? Пиши автору проекта в [Telegram @AkaikFFT](https://t.me/AkaikFFT).
+
 ## License
 
 Released under the [MIT License](LICENSE).
