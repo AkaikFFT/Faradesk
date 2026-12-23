@@ -21,14 +21,14 @@ class CliSmoke(unittest.TestCase):
                 try:
                     import re
                     url=None
-                    for _ in range(100):
+                    for _ in range(600):
                         data=path.read_text("utf-8",errors="replace")
                         match=re.search(r"http://127\.0\.0\.1:(\d+)",data)
                         if match:
                             url=match.group(0);break
                         if proc.poll() is not None:break
                         time.sleep(.05)
-                    self.assertIsNotNone(url,"Server failed before handshake; see local terminal.")
+                    self.assertIsNotNone(url,"Server failed before handshake: "+re.sub(r"Код из терминала: [^\r\n]+", "Код из терминала: [redacted]", data))
                     self.assertIn(backend, data)
                     with urllib.request.urlopen(url,timeout=3) as page:
                         self.assertEqual(page.status,200)

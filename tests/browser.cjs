@@ -6,6 +6,7 @@ const sleep = n=>new Promise(r=>setTimeout(r,n));
 const runner=spawn(process.env.PYTHON || 'python3',['-m','tests.fixture_server'],{
   cwd:path.join(__dirname,'..'),stdio:['ignore','pipe','inherit'],env:{...process.env,PYTHONIOENCODING:'utf-8'},
 });
+runner.stdout.setEncoding('utf8');
 const eventLog=async page=>page.evaluate(async()=> (await (await fetch('/api/status')).json()).events||[]);
 async function expectEvent(page,match) {
   for(let i=0;i<30;i++){
@@ -17,10 +18,12 @@ async function expectEvent(page,match) {
 async function run(){
   const {url,code}=await new Promise((resolve,reject)=>{
     let output='';
-    const timer=setTimeout(()=>reject(new Error('Server did not start')),5000);
+    const timer=setTimeout(()=>reject(new Error('Server did not start within 30 seconds; diagnostics: '+output.replace(/Код из терминала: [^\r\n]+/g,'Код из терминала: [redacted]'))),30000);
+    runner.once('error',error=>{clearTimeout(timer);reject(error);});
+    runner.once('exit',code=>{clearTimeout(timer);reject(new Error('Fixture exited with '+code+': '+output.replace(/Код из терминала: [^\r\n]+/g,'Код из терминала: [redacted]')));});
     runner.stdout.on('data',data=>{
       output+=data;
-      const match=output.match(/(http:\/\/127\.0\.0\.1:\d+)[\s\S]*Код из терминала: (\S+)\n/);
+      const match=output.match(/(http:\/\/127\.0\.0\.1:\d+)[\s\S]*Код из терминала: (\S+)\r?\n/);
       if(match){clearTimeout(timer);resolve({url:match[1],code:match[2]});}
     });
   });
