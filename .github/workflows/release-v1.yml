@@ -1,0 +1,75 @@
+name: Publish FaraDesk 1.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-v1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: faradesk-release-v1
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: python -m unittest discover -s tests -v
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build platform-specific source archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for platform in Linux Windows macOS; do
+            case "$platform" in
+              Linux) exclude=( ':!start-windows.bat' ':!start-macos.sh' ) ;;
+              Windows) exclude=( ':!start.sh' ':!start-macos.sh' ) ;;
+              macOS) exclude=( ':!start.sh' ':!start-windows.bat' ) ;;
+            esac
+            git archive --format=zip --prefix="FaraDesk-v1.0-$platform/" \
+              -o "dist/FaraDesk-v1.0-$platform.zip" HEAD -- . ':!.github' "${exclude[@]}"
+            unzip -t "dist/FaraDesk-v1.0-$platform.zip"
+          done
+      - name: Publish new release only if it does not exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v1.0.0 already exists; not overwriting it."
+            exit 0
+          fi
+          gh release create v1.0.0 dist/FaraDesk-v1.0-*.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "FaraDesk 1.0" --notes "First public release. Ubuntu GNOME Wayland tested. Windows and macOS adapters are experimental and have not been verified on those systems. MIT license."
