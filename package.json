@@ -1,6 +1,6 @@
 {
   "name": "faradesk",
-  "version": "1.4.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Browser test runner for FaraDesk",
   "scripts": {

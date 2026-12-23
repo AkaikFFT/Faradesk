@@ -1,33 +1,13 @@
 # Changelog
 
-## 1.4
+## 1.0.0 — First public release
 
-- Production entry points now require the real platform capture backend and local consent. Removed the obsolete alternative capture mode and sample screen assets; automated checks use isolated test fixtures.
-
-- Added experimental Windows and macOS launchers/native adapters in the source distribution; actual operation on those OS remains unverified.
-
-- Full-viewport desktop viewer and compact bottom toolbar; no page scrolling.
-- Agent-oriented guide under **Info**, covering safe pairing, screenshot-to-action workflow, multi-select drag, delayed frames, and RU/EN input.
-- On-screen keyboard, settings and guide open over the viewer without resizing it.
-- Added layout regression checks for 813×842, 1280×850 and mobile emulation.
-
-## 1.3
-
-- Physical keycode-based Russian and English typing with configurable active layout and an optional on-screen keyboard.
-- GNOME input-source shortcut and paced key presses; reject mixed-layout text rather than silently typing the wrong characters.
-- Tests for physical keycodes, modifiers and key release.
-
-## 1.2
-
-- Three drag timing presets for GNOME: fast, standard and slow.
-- Two intermediate pointer movements to cross the GNOME drag threshold; waits before moving to the target and releasing.
-
-## 1.1
-
-- Two-click drag with cancellation and timeout.
-- Group selection via Ctrl+click; improved coordinate handling.
-
-## 1.0
-
-- Explicit GNOME portal sessions, PipeWire video, private localhost service with pairing and timeout.
-- Browser mouse, touch and keyboard controls, settings and tests.
+- Local desktop streaming and remote input via explicitly approved GNOME RemoteDesktop and ScreenCast portal sessions, PipeWire video and GStreamer JPEG frames.
+- Windows and macOS experimental native adapters and launchers; actual operation on those systems remains unverified.
+- Private localhost service with pairing, Origin/Host checks, input validation, disconnect and session timeout. Local consent is required; automated checks use isolated test fixtures.
+- Full-viewport browser viewer, compact bottom toolbar and built-in agent guide under **Info**.
+- Mouse, touch, scroll, keyboard modifiers, right click, custom key bindings and optional on-screen key panel.
+- Group selection and two-click drag with safe cancellation, two intermediate moves and GNOME timing presets.
+- Physical keycode-based Russian and English typing, input-source shortcut, paced key presses and rejection of mismatched or mixed-layout text.
+- Full-window fit for desktop, narrow browser and mobile, without page scrolling.
+- Regression tests cover authentication, frame access, input, key release, drag sequencing, typing, browser layout and controls.

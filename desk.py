@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from portal import Portal
 
 ROOT = Path(__file__).resolve().parent
+VERSION = "1.0.0"
 LEASE = 10
 # Seconds: source settle, hold, threshold step, DnD handshake, target settle.
 DRAG_TIMING = {
@@ -412,6 +413,7 @@ class Server(ThreadingHTTPServer):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=f"FaraDesk {VERSION}")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--fps", type=int, default=12, choices=range(3, 25), metavar="3–24")
     parser.add_argument("--width", type=int, default=1280, choices=range(480, 1921), metavar="480–1920")
@@ -425,7 +427,7 @@ def main():
     else:
         factory = Portal
     with Server(args.port, Desk(factory, args.fps, args.width), args.tunnel_origin) as server:
-        print(f"Фара Деск: http://127.0.0.1:{server.server_port}\nКод из терминала: {server.desk.secret}\nCtrl+C: остановить всё.", flush=True)
+        print(f"Фара Деск {VERSION}: http://127.0.0.1:{server.server_port}\nКод из терминала: {server.desk.secret}\nCtrl+C: остановить всё.", flush=True)
         if args.tunnel_origin:
             print(f"Дополнительно разрешён HTTPS-адрес приватного прокси: {args.tunnel_origin}", flush=True)
         def quit_server(*_):

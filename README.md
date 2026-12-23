@@ -1,96 +1,96 @@
 # FaraDesk
 
-> **RU:** FaraDesk работает с ChatGPT Dot через браузер Codex. Сам локальный сервер, передача изображения и ввод не выполняют запросов к ChatGPT API и не расходуют лимит сообщений ChatGPT. Использование самого Dot/Codex регулируется отдельными правилами и лимитами аккаунта.
->
-> **EN:** FaraDesk works with ChatGPT Dot through Codex Browser. Local screen streaming and input do not make ChatGPT API requests or consume ChatGPT message allowance. Dot/Codex agent usage remains subject to your account’s applicable limits.
-
-**A lightweight desktop streaming and remote-input bridge for ChatGPT Dot in Codex Browser.**
-
-FaraDesk streams your own monitor into the built-in Codex browser and relays mouse and keyboard input through supported operating-system interfaces. The native server runs on your own computer; Codex Browser is the viewer and control panel. Other compatible browsers can also connect when explicitly authorized.
-
-![FaraDesk 1.4](https://img.shields.io/badge/version-1.4-86caa8)
+![FaraDesk 1.0](https://img.shields.io/badge/version-1.0-86caa8)
 ![Python 3](https://img.shields.io/badge/Python-3.10%2B-3776AB)
-![Ubuntu](https://img.shields.io/badge/Ubuntu_GNOME_Wayland-verified-5865F2)
+![Ubuntu Wayland](https://img.shields.io/badge/Ubuntu_GNOME_Wayland-verified-5865F2)
 ![Windows / macOS](https://img.shields.io/badge/Windows_%2F_macOS-experimental-BA8141)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
-![Local-first](https://img.shields.io/badge/Local--first-127.0.0.1-343a44)
+[![MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
-[English](#english) · [Русский](#русский) · [Full guide / Полная инструкция](docs/GUIDE.ru.md)
+[Русский](#русский) · [English](#english)
 
-## Codex Browser / Браузер Codex
+![FaraDesk — интерфейс / interface](docs/screenshots/controls.png)
 
-1. Start the server on your own computer using the launcher for your operating system.
-2. Open the local URL printed in the terminal in the built-in **Codex Browser**. Enter the temporary pairing code.
-3. Click Connect screen and explicitly approve access on your computer. The monitor stream fills the browser; the toolbar provides mouse, keyboard, layout and quick transfer controls.
+*Интерфейс FaraDesk с нейтральным тестовым кадром / FaraDesk interface with a neutral test frame.*
 
-**FaraDesk — транслятор рабочего стола с двусторонним управлением:** передаёт изображение монитора во встроенный браузер Codex, а команды мыши и клавиатуры возвращает на компьютер. Сервер запускается локально; сам интерфейс открывается в Codex Browser.
+> **RU:** FaraDesk работает с ChatGPT Dot через браузер Codex. Сам локальный сервер, передача изображения и ввод не выполняют запросов к ChatGPT API и не расходуют лимит сообщений ChatGPT. Использование Dot/Codex регулируется лимитами аккаунта.
+>
+> **EN:** FaraDesk works with ChatGPT Dot through Codex Browser. Local screen streaming and input do not make ChatGPT API requests or consume ChatGPT message allowance. Dot/Codex usage remains subject to your account’s applicable limits.
 
-![FaraDesk interface with live-view toolbar](docs/screenshots/controls.png)
+## Русский
 
-*FaraDesk interface with a neutral test frame / Интерфейс FaraDesk с нейтральным тестовым кадром.*
+### О проекте
 
-## English
+**FaraDesk 1.0** — лёгкий транслятор рабочего стола с двусторонним управлением. Он передаёт изображение монитора во встроенный браузер Codex и возвращает команды мыши и клавиатуры на компьютер. Сервер работает локально; интерфейс открывается в Codex Browser. Другие совместимые браузеры можно подключать с разрешения владельца.
 
-### Platform status
-
-| System | Start file | Real desktop status |
+| Система | Запуск | Статус |
 |---|---|---|
-| Ubuntu GNOME Wayland | `start.sh` | **Verified on a real Ubuntu GNOME Wayland session** |
-| Windows 10/11 | `start-windows.bat` | Experimental native backend; Windows execution not verified |
-| macOS | `start-macos.sh` | Experimental native backend; macOS execution not verified |
+| Ubuntu GNOME Wayland | `start.sh` | Проверено на реальном рабочем столе |
+| Windows 10/11 | `start-windows.bat` | Экспериментально, на реальной ОС не проверено |
+| macOS | `start-macos.sh` | Экспериментально, на реальной ОС не проверено |
 
-See the [platform installation guide](docs/GUIDE.platforms.md) for native dependencies and consent. The Windows/macOS adapters require separate local terminal approval each session. On macOS, the owner must also explicitly grant Screen Recording and Accessibility in System Settings.
+### Возможности
 
-### ChatGPT Dot / Codex workflow
+- Экран почти на всю страницу, компактная нижняя панель, сохранение пропорций.
+- Мышь, тач, колесо, правый клик, модификаторы и настраиваемые сочетания клавиш.
+- Перенос в два клика, в том числе группы файлов после выделения Ctrl.
+- Русская и английская раскладки, физические коды клавиш, экранная клавиатура и поле ввода.
+- Встроенный гайд для агента через кнопку **Инфо**.
+- Без сторонних зависимостей интерфейса; настройка размера и частоты JPEG-кадров.
 
-1. You run the server locally and grant authorized access to your computer. If your assistant uses a different computer/browser, you may opt into a private HTTPS tunnel; do not make the server public.
-2. Open the allowed URL in the assistant’s browser and complete pairing through your own trusted interaction. Never put the temporary code into a repository, screenshot, or public message.
-3. Start capture explicitly, confirm the local GNOME dialog or native terminal request, then open the **Инфо** button for the assistant’s operational guide.
-4. Work from fresh frames, target the visible desktop coordinates, group clear input actions when appropriate, and verify the outcome before proceeding.
-5. Stop or disconnect when done. A browser without an active lease loses access automatically.
+### Установка и запуск
 
-### Features
-
-- Full-viewport monitor viewer with a compact bottom toolbar; preserves aspect ratio.
-- Mouse, touch, wheel, right-click, keyboard modifiers and remappable shortcuts.
-- Two-click drag-and-drop: pick a source, then a destination. GNOME-oriented timing presets and safe cancellation.
-- Physical keycode-based **EN (US) / RU (ЙЦУКЕН)** text input and an optional on-screen keyboard.
-- A built-in **Info** guide for controlled, step-by-step agent assistance.
-- No external frontend dependencies. Configurable frame size and rate; JPEG frames, not a high-FPS gaming stream.
-
-### Install on Ubuntu GNOME Wayland
-
-Run from a regular terminal in your own graphical GNOME Wayland session (not as root):
+**Ubuntu GNOME Wayland.** В терминале обычного пользователя:
 
 ```bash
 sudo apt install python3-gi gir1.2-gstreamer-1.0 \
   gstreamer1.0-pipewire gstreamer1.0-plugins-base \
   gstreamer1.0-plugins-good xdg-desktop-portal xdg-desktop-portal-gnome
-
-./start.sh
+bash start.sh
 ```
 
-Open **http://127.0.0.1:8765**, enter the code, click Connect screen and explicitly approve screen sharing and keyboard/mouse access in the local GNOME dialog. For a lower-rate stream, try `./start.sh --fps 8 --width 960` (defaults: 12 FPS / up to 1280 pixels wide).
+**Windows 10/11.** Python 3.10+ и стандартный терминал, без администратора:
 
-### Common workflows
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-native.txt
+.\start-windows.bat
+```
 
-**Move files in two clicks:** to move a group, enable Ctrl in the toolbar, select the files with ordinary clicks and disable Ctrl. Click **Перенос в 2 клика**, then one selected file and finally its destination. Press Esc or Cancel before choosing the destination to abort. Presets: fast 565 ms, standard GNOME 755 ms, slow GNOME 1145 ms of internal pauses (excluding network and rendering).
+**macOS.** Python 3.10+ и обычный Terminal:
 
-**Type Russian:** select the standard Russian input source in GNOME, then RU in FaraDesk. Select the corresponding US input source and EN for English. Caps Lock should be off. Type in the toolbar field and press **Печатать** (Type). The system layout is authoritative; the ⇄ button sends Super+Space, which depends on your configured GNOME shortcut. Mixed-language text can be submitted in separate runs. Typing does not use a clipboard or shell.
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-native.txt
+bash start-macos.sh
+```
 
-**Phone over a private HTTPS connection:** see the [complete guide](docs/GUIDE.ru.md#safari-на-iphone-по-желанию) for opt-in Tailscale Serve access. Do not expose the port to the public internet or use Funnel.
+На macOS разреши захват экрана и управление в «Конфиденциальность и безопасность». Windows/macOS требуют подтверждения конкретного сеанса в локальном терминале. Подробнее: [гайд по платформам](docs/GUIDE.platforms.md).
 
-### Security model
+### Подключение ChatGPT Dot через Codex
 
-- Local-only listening on `127.0.0.1` by default, explicit pairing, HttpOnly/SameSite cookies, Origin and Host checks.
-- Every real session requires local GNOME consent or native local terminal approval; no saved permission tokens or unattended startup.
-- Screen frames and input are kept in memory, not recorded; only authorized clients can retrieve them.
-- Explicit disconnect closes the portal session; logging out invalidates the current web session. An inactive browser lease expires in approximately 10 seconds.
-- Do not share pairing codes, expose the service to the public internet, or use it to bypass the lock screen. FaraDesk is intended for your own machine and authorized remote sessions.
+1. Запусти сервер на своём компьютере и не закрывай терминал.
+2. Во встроенном браузере Codex открой адрес из терминала (по умолчанию http://127.0.0.1:8765).
+3. Введи временный код и нажми «Подключить экран». Подтверди локальный запрос разрешения.
+4. Агент использует экран, нижнюю панель и встроенную инструкцию **Инфо**.
+5. По завершении нажми «Отключить» или останови сервер.
 
-### Development
+Если порт занят предыдущим запуском, останови свой старый экземпляр либо запусти `bash start.sh --port 8766` и открой новый адрес. Для снижения нагрузки: `bash start.sh --fps 8 --width 960` (обычно 12 FPS / до 1280 пикселей).
 
-Linux screen capture requires GNOME, its portal and GStreamer/PipeWire. Experimental Windows/macOS capture requires the packages in requirements-native.txt. Run the tests without accessing a real desktop:
+**Групповой перенос:** включи Ctrl, выбери файлы, выключи Ctrl. Нажми «Перенос в 2 клика», выбери один выделенный файл и затем свободную точку назначения. Esc отменяет перенос. Предустановки: 565, 755 или 1145 мс внутренних задержек.
+
+**Ввод на русском:** сначала выбери соответствующую системную раскладку, затем RU в FaraDesk; для английского — EN. Кнопка ⇄ посылает Super+Space, если это сочетание настроено в GNOME. Системная раскладка определяет фактический ввод.
+
+### Безопасность
+
+- Сервер слушает только `127.0.0.1` по умолчанию. Временный код, проверка Host/Origin и защищённые параметры cookie.
+- Владелец явно подтверждает каждый реальный сеанс. Нет фонового автозапуска и сохранённых разрешений.
+- Кадры и команды находятся в памяти; видео не записывается. При отключении сеанс закрывается, неактивное соединение теряет доступ.
+- Не публикуй код подключения и порт в интернете. Для второго устройства используй только отдельно разрешённый приватный HTTPS-туннель, например Tailscale Serve, не Funnel.
+- Не обходи экран блокировки и системные разрешения. Используй приложение только на своём компьютере или с разрешения владельца.
+
+### Архитектура и тесты
+
+Codex Browser → локальный HTTP-сервер Python → системный интерфейс захвата и ввода. Linux использует GNOME/XDG Portal, PipeWire и GStreamer; экспериментальные Windows/macOS-адаптеры используют нативные интерфейсы и MSS.
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -99,52 +99,112 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The Python suite checks authentication, input validation, disconnects, key release and drag ordering. Chromium tests the browser interface against an isolated test-only mock, including viewport fit (desktop, narrow and mobile), controls and the help panel. The mock never runs as part of the application. The simulated mobile run is not real iOS Safari testing. Compatibility and latency in a real GNOME session can vary with its version, desktop extension and display configuration.
+Тесты проверяют вход, валидацию команд, отключение, перенос и интерфейс с изолированной тестовой подстановкой. Реальный GNOME Wayland проверен с согласия владельца. Тесты браузера не подтверждают работу конкретной версии Windows, macOS или iOS.
 
-## Русский
+### Документация и связь
 
-**FaraDesk** — лёгкий локальный веб-интерфейс для использования ChatGPT Dot / Codex при управлении собственным компьютером. Реальный доступ подтверждён на Ubuntu GNOME Wayland; отдельные Windows/macOS-адаптеры экспериментальные и ещё не проверены на настоящих ОС. Экран занимает почти всю страницу, кнопки собраны в нижней панели. Нет облачного видеосервиса, автозапуска и фонового доступа без разрешения владельца.
+- [Полный гайд для агента](docs/GUIDE.ru.md)
+- [Установка Windows и macOS](docs/GUIDE.platforms.md)
+- [История версий](CHANGELOG.md)
 
-Возможности:
+Вопросы, предложения и обратная связь: [Telegram @AkaikFFT](https://t.me/AkaikFFT).
 
-- Мышь, тач, правый клик, скролл, клавиатура и переназначаемые сочетания.
-- Перенос в два клика, в том числе группы файлов после выделения Ctrl.
-- Русская и английская раскладки (физические коды клавиш), экранные буквы и поле ввода текста.
-- Минимальный интерфейс и гайд для агента через кнопку **Инфо**.
+Лицензия: [MIT](LICENSE).
 
-### Быстрый старт
+---
 
-Установи зависимости из раздела [Install](#install-on-ubuntu-gnome-wayland), запусти `./start.sh` и явно подтверди доступ в системном диалоге GNOME. Сервер по умолчанию слушает только `127.0.0.1`. Для iPhone или второго устройства допустим отдельный приватный HTTPS-туннель, например Tailscale Serve (не Funnel).
+## English
 
-[Полная инструкция на русском](docs/GUIDE.ru.md) · [Windows и macOS](docs/GUIDE.platforms.md) · [История версий](CHANGELOG.md)
+### About
 
-## Architecture
+**FaraDesk 1.0** is a lightweight desktop streamer with bidirectional control. It sends a monitor feed to the built-in Codex browser and relays mouse and keyboard commands to the computer. Its server runs locally; Codex Browser provides the viewer and control panel. Other compatible browsers can connect with the owner's permission.
 
-```text
-Safari / Chromium
-        │   private HTTP localhost / opt-in HTTPS proxy
-        ▼
-Python HTTP service ── pairing, session, input validation, lease
-        │
-        ├── Linux: GNOME Portal, PipeWire, GStreamer
-        └── Experimental Windows/macOS: native input + MSS → JPEG
+| System | Launcher | Status |
+|---|---|---|
+| Ubuntu GNOME Wayland | `start.sh` | Verified on a real desktop |
+| Windows 10/11 | `start-windows.bat` | Experimental, not verified on real Windows |
+| macOS | `start-macos.sh` | Experimental, not verified on real macOS |
+
+### Features
+
+- Full-window monitor viewer and compact bottom toolbar; preserves aspect ratio.
+- Mouse, touch, wheel, right-click, modifiers and remappable keyboard shortcuts.
+- Two-click drag-and-drop, including groups of files selected using Ctrl.
+- English and Russian physical keycodes, on-screen keyboard and text input.
+- Built-in **Info** guide for the agent.
+- No external frontend dependencies; configurable JPEG frame size and rate.
+
+### Installation
+
+**Ubuntu GNOME Wayland.** Run in a regular user terminal:
+
+```bash
+sudo apt install python3-gi gir1.2-gstreamer-1.0 \
+  gstreamer1.0-pipewire gstreamer1.0-plugins-base \
+  gstreamer1.0-plugins-good xdg-desktop-portal xdg-desktop-portal-gnome
+bash start.sh
 ```
 
-GNOME controls permission and screen selection; no compositor protections are bypassed.
+**Windows 10/11.** Python 3.10+ and a regular terminal, not administrator:
 
-## References
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-native.txt
+.\start-windows.bat
+```
 
-- [XDG Desktop Portal – Remote Desktop](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html)
-- [XDG Desktop Portal – ScreenCast](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html)
-- [GNOME keyboard layouts](https://help.gnome.org/gnome-help/keyboard-layouts.html.en)
-- [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve)
+**macOS.** Python 3.10+ and regular Terminal:
 
-## Contact / Связь
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-native.txt
+bash start-macos.sh
+```
 
-Questions, feedback or help getting started? Contact the project author on [Telegram @AkaikFFT](https://t.me/AkaikFFT).
+On macOS, grant Screen Recording and Accessibility in Privacy & Security. Windows/macOS require local terminal approval of each session. See the [platform installation guide](docs/GUIDE.platforms.md).
 
-Возникли вопросы по запуску или использованию? Пиши автору проекта в [Telegram @AkaikFFT](https://t.me/AkaikFFT).
+### Connect ChatGPT Dot through Codex
 
-## License
+1. Run the server on your own computer and keep the terminal open.
+2. Open the URL printed in the terminal in built-in Codex Browser (default: http://127.0.0.1:8765).
+3. Enter the temporary code and click Connect screen. Approve the local permission prompt.
+4. The agent can use the screen, bottom toolbar and built-in **Info** guide.
+5. When finished, disconnect or stop the server.
 
-Released under the [MIT License](LICENSE).
+If the port is occupied by a previous instance, stop your own old instance or use `bash start.sh --port 8766` and open the new URL. For a lower-rate stream: `bash start.sh --fps 8 --width 960` (default: 12 FPS / up to 1280 pixels wide).
+
+**Group transfer:** enable Ctrl, select files, disable Ctrl, then click two-click transfer, select one of the files and an empty destination. Esc cancels. Internal timing presets: 565, 755 or 1145 ms.
+
+**Russian typing:** select the corresponding OS input source first, then RU in FaraDesk; use EN for English. The ⇄ button sends Super+Space if configured in GNOME. The system layout determines actual input.
+
+### Security
+
+- The server binds to `127.0.0.1` by default. Temporary pairing code, Host/Origin validation and secure cookie settings.
+- The owner explicitly approves each real session. No unattended startup or stored permission tokens.
+- Frames and input stay in memory; no video recording. Disconnect closes the session; inactive connections lose access.
+- Do not publish pairing codes or expose the port to the internet. Use only a separately authorized private HTTPS tunnel for another device, such as Tailscale Serve, not Funnel.
+- Do not bypass lock screens or OS permissions. Use only your own machine or a machine whose owner explicitly approves access.
+
+### Architecture and tests
+
+Codex Browser → local Python HTTP server → OS screen capture and input. Linux uses GNOME/XDG Portal, PipeWire and GStreamer; experimental Windows/macOS adapters use native interfaces and MSS.
+
+```bash
+python3 -m unittest discover -s tests -v
+npm ci
+npx playwright install chromium
+npm run test:browser
+```
+
+Tests cover pairing, input validation, disconnects, transfers and the browser UI with an isolated test-only fixture. Real GNOME Wayland access has been verified with owner approval. Browser tests do not establish native Windows, macOS or iOS compatibility.
+
+### Documentation and contact
+
+- [Full agent guide (Russian)](docs/GUIDE.ru.md)
+- [Windows and macOS installation](docs/GUIDE.platforms.md)
+- [Changelog](CHANGELOG.md)
+
+Questions, suggestions and feedback: [Telegram @AkaikFFT](https://t.me/AkaikFFT).
+
+License: [MIT](LICENSE).
+
