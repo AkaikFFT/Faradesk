@@ -68,11 +68,14 @@ bash start-macos.sh
 
 ### Подключение ChatGPT Dot через Codex
 
-1. Запусти сервер на своём компьютере и не закрывай терминал.
-2. Во встроенном браузере Codex открой адрес из терминала (по умолчанию http://127.0.0.1:8765).
-3. Введи временный код и нажми «Подключить экран». Подтверди локальный запрос разрешения.
-4. Агент использует экран, нижнюю панель и встроенную инструкцию **Инфо**.
-5. По завершении нажми «Отключить» или останови сервер.
+1. Запусти FaraDesk с помощью файла запуска для своей ОС. Оставь терминал открытым: в нём появятся адрес и временный код подключения.
+2. Открой приложение **Codex** на этом же компьютере и перейди в чат со своим **ChatGPT Dot**.
+3. В этом чате открой **встроенный браузер Codex**. Создай вкладку, введи в её адресную строку точный адрес **http://127.0.0.1:8765** и нажми Enter. Если при запуске выбран другой порт, используй адрес из терминала.
+4. На странице FaraDesk введи временный код из терминала, нажми «Войти», затем «Подключить экран». Подтверди запрос на экране своего компьютера или в локальном терминале.
+5. Когда появится изображение рабочего стола и статус «Подключён», попроси Dot открыть эту вкладку и нажать **Инфо** для чтения инструкции.
+6. Теперь Dot может выполнять разрешённые действия через панель FaraDesk. По завершении нажми «Отключить» или останови сервер.
+
+Важно: адрес `127.0.0.1` означает компьютер, на котором работает браузер. Используй локальный Codex Browser на компьютере с FaraDesk, а не удалённый облачный браузер.
 
 Если порт занят предыдущим запуском, останови свой старый экземпляр либо запусти `bash start.sh --port 8766` и открой новый адрес. Для снижения нагрузки: `bash start.sh --fps 8 --width 960` (обычно 12 FPS / до 1280 пикселей).
 
@@ -165,11 +168,14 @@ On macOS, grant Screen Recording and Accessibility in Privacy & Security. Window
 
 ### Connect ChatGPT Dot through Codex
 
-1. Run the server on your own computer and keep the terminal open.
-2. Open the URL printed in the terminal in built-in Codex Browser (default: http://127.0.0.1:8765).
-3. Enter the temporary code and click Connect screen. Approve the local permission prompt.
-4. The agent can use the screen, bottom toolbar and built-in **Info** guide.
-5. When finished, disconnect or stop the server.
+1. Run the FaraDesk launcher for your operating system. Keep the terminal open: it prints the URL and a temporary pairing code.
+2. On the same computer, open the **Codex** application and go to your **ChatGPT Dot** conversation.
+3. Open the **built-in Codex Browser** inside that conversation. Create a tab, type **http://127.0.0.1:8765** into its address bar, and press Enter. If you selected another port, use the URL printed in the terminal instead.
+4. On the FaraDesk page, enter the temporary code from the terminal, click Sign in, then Connect screen. Approve the request on your computer or in the local terminal.
+5. Once the desktop image and Connected status appear, ask Dot to open this tab and read the **Info** guide.
+6. Dot can now use the FaraDesk controls for authorized tasks. Disconnect or stop the server when finished.
+
+Important: `127.0.0.1` points to the computer running the browser. Use the local Codex Browser on the computer running FaraDesk, not a remote cloud browser.
 
 If the port is occupied by a previous instance, stop your own old instance or use `bash start.sh --port 8766` and open the new URL. For a lower-rate stream: `bash start.sh --fps 8 --width 960` (default: 12 FPS / up to 1280 pixels wide).
 
