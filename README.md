@@ -1,8 +1,8 @@
 # FaraDesk
 
-**A lightweight local interface for ChatGPT Dot / Codex to assist with your own computer.**
+**A lightweight desktop streaming and remote-input bridge for ChatGPT Dot in Codex Browser.**
 
-FaraDesk streams your own monitor to a browser and relays mouse and keyboard input through supported operating-system interfaces. It is designed for a small browser window, a phone, and deliberate agent-assisted workflows.
+FaraDesk streams your own monitor into the built-in Codex browser and relays mouse and keyboard input through supported operating-system interfaces. The native server runs on your own computer; Codex Browser is the viewer and control panel. Other compatible browsers can also connect when explicitly authorized.
 
 ![FaraDesk 1.4](https://img.shields.io/badge/version-1.4-86caa8)
 ![Python 3](https://img.shields.io/badge/Python-3.10%2B-3776AB)
@@ -12,6 +12,14 @@ FaraDesk streams your own monitor to a browser and relays mouse and keyboard inp
 ![Local-first](https://img.shields.io/badge/Local--first-127.0.0.1-343a44)
 
 [English](#english) · [Русский](#русский) · [Full guide / Полная инструкция](docs/GUIDE.ru.md)
+
+## Codex Browser / Браузер Codex
+
+1. Start the server on your own computer using the launcher for your operating system.
+2. Open the local URL printed in the terminal in the built-in **Codex Browser**. Enter the temporary pairing code.
+3. Click Connect screen and explicitly approve access on your computer. The monitor stream fills the browser; the toolbar provides mouse, keyboard, layout and quick transfer controls.
+
+**FaraDesk — транслятор рабочего стола с двусторонним управлением:** передаёт изображение монитора во встроенный браузер Codex, а команды мыши и клавиатуры возвращает на компьютер. Сервер запускается локально; сам интерфейс открывается в Codex Browser.
 
 ## English
 
