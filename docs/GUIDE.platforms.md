@@ -4,10 +4,10 @@
 
 | Platform | Desktop capture & input | Test status |
 |---|---|---|
-| Ubuntu GNOME Wayland | XDG RemoteDesktop / ScreenCast, PipeWire | **Verified in a real GNOME session with owner approval**; demo regression suite also passed |
+| Ubuntu GNOME Wayland | XDG RemoteDesktop / ScreenCast, PipeWire | **Verified in a real GNOME session with owner approval**; regression suite also passed |
 | Windows 10/11 | Native Windows SendInput + MSS screenshots | **Experimental; not run on real Windows** |
 | macOS | CoreGraphics/Quartz events + MSS screenshots | **Experimental; not run on real macOS** |
-| All three | Synthetic demo, no OS input | Portable Python/HTML design. Automated tests run on Linux; CI matrix can verify demo on other OS |
+| All three | Isolated test fixtures (development only) | Automated tests run on Linux; CI matrix covers the browser interface without operating-system input |
 
 The experimental adapters capture the first monitor only. Window selection, audio, multiple monitors and high-frame-rate gaming are not implemented. They cannot bypass secure desktops, lock screens, UAC, macOS privacy permissions, or system shortcuts. Some OS-specific shortcuts and layouts may differ.
 
@@ -25,7 +25,6 @@ The experimental adapters capture the first monitor only. Window selection, audi
 3. Open http://127.0.0.1:8765 and pair using the local terminal code. Click Connect screen, then in the **local** terminal press Y for the particular session if you recognize the request (N to refuse). Native Windows input is subject to normal privilege boundaries.
 4. Use **Отключить** or Ctrl+C in the terminal to stop.
 
-To try without dependencies or real capture: `start-windows.bat --demo`.
 
 ## macOS
 
@@ -40,7 +39,6 @@ To try without dependencies or real capture: `start-windows.bat --demo`.
 2. For real capture and input, grant **Screen Recording** and **Accessibility** in System Settings → Privacy & Security to the app that actually hosts Python (Terminal/Python as shown by macOS). If requested, quit and relaunch the program. These permissions are not granted automatically, and the program refuses to start without them.
 3. Open http://127.0.0.1:8765, pair and click Connect screen. Approve the particular session in the local terminal with **Y then Enter**. Stop with Disconnect or Ctrl+C. You can revoke the OS permissions in System Settings afterward.
 
-Without permissions or dependencies, use `bash start-macos.sh --demo`.
 
 ## Безопасность и подключение
 

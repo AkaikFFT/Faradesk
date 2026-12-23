@@ -3,7 +3,7 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  demo-tests:
+  interface-tests:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]

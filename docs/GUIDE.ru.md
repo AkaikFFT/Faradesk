@@ -41,16 +41,6 @@
 
 [Документация GNOME о раскладках и переключении](https://help.gnome.org/gnome-help/keyboard-layouts.html.en).
 
-## Запустить без доступа к экрану
-
-Распакуй архив. Из папки проекта:
-
-```bash
-./start.sh --demo
-```
-
-Открой **http://127.0.0.1:8765**, введи код из терминала и нажми **Подключить экран**. Откроется тестовая картинка; мышь и клавиши записываются только в память тестового приложения, а не отправляются в систему. Для остановки нажми **Отключить** или Ctrl+C в терминале.
-
 ## Реальный экран Ubuntu GNOME Wayland
 
 1. Открой обычный терминал внутри своего графического сеанса GNOME. Команда `echo "$XDG_SESSION_TYPE"` должна вернуть `wayland`.
@@ -81,6 +71,6 @@
 
 - `python3 -m unittest discover -s tests -v`: авторизация, отказ без cookie и при чужом Origin/Host, кадры, нажатия и отпускание, отзыв доступа и тайм-аут.
 - `node tests/browser.cjs`: дополнительные проверки Chromium с Playwright. Нужен Playwright и его Chromium; при желании передай путь к уже установленному Chromium переменной `CHROMIUM`. Зависимости Playwright нужны только для разработки, не для запуска сайта.
-- На тестовом кадре прошли браузерные проверки Chromium: курсор, клики, скролл, клавиши и переназначение, полноэкранный режим, тач и правый клик в эмуляции iPhone, кириллица и выход.
+- С изолированным тестовым mock прошли браузерные проверки Chromium: курсор, клики, скролл, клавиши и переназначение, полноэкранный режим, тач и правый клик в эмуляции iPhone, кириллица и выход.
 - Настоящий сеанс GNOME Wayland, реальный iPhone/Safari и подключение через Tailscale не активировались при разработке. Если GNOME не показывает системный диалог, проверь графический сеанс, пакеты и журнал: `journalctl --user -u xdg-desktop-portal -u xdg-desktop-portal-gnome --since "5 minutes ago"`.
 - [Протокол XDG Remote Desktop Portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html) · [ScreenCast Portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html) · [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve)

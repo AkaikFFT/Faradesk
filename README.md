@@ -13,10 +13,6 @@ FaraDesk streams your own monitor to a browser and relays mouse and keyboard inp
 
 [English](#english) · [Русский](#русский) · [Full guide / Полная инструкция](docs/GUIDE.ru.md)
 
-![FaraDesk browser interface using a synthetic demo desktop](docs/demo.png)
-
-*Screenshot from the built-in demo. This is a generated test desktop, not a recording of anybody’s screen.*
-
 ## English
 
 ### Platform status
@@ -45,16 +41,6 @@ See the [platform installation guide](docs/GUIDE.platforms.md) for native depend
 - Physical keycode-based **EN (US) / RU (ЙЦУКЕН)** text input and an optional on-screen keyboard.
 - A built-in **Info** guide for controlled, step-by-step agent assistance.
 - No external frontend dependencies. Configurable frame size and rate; JPEG frames, not a high-FPS gaming stream.
-
-### Try it safely
-
-Clone or download this repository, then from its directory:
-
-```bash
-./start.sh --demo
-```
-
-Open **http://127.0.0.1:8765**, enter the temporary pairing code printed in the terminal and press **Подключить экран** (Connect screen). Demo input is recorded only in memory and never sent to the operating system. Stop with **Отключить** (Disconnect) or Ctrl+C.
 
 ### Install on Ubuntu GNOME Wayland
 
@@ -88,7 +74,7 @@ Open **http://127.0.0.1:8765**, enter the code, click Connect screen and explici
 
 ### Development
 
-The demo needs only Python 3.10+ and a browser. Linux screen capture requires GNOME, its portal and GStreamer/PipeWire. Experimental Windows/macOS capture requires the packages in requirements-native.txt. Run the tests without accessing a real desktop:
+Linux screen capture requires GNOME, its portal and GStreamer/PipeWire. Experimental Windows/macOS capture requires the packages in requirements-native.txt. Run the tests without accessing a real desktop:
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -97,7 +83,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The Python suite checks authentication, input validation, disconnects, key release and drag ordering. Chromium tests the public demo entry point, viewport fit (desktop, narrow and mobile), controls and the help panel. The simulated mobile run is not real iOS Safari testing. Compatibility and latency in a real GNOME session can vary with its version, desktop extension and display configuration.
+The Python suite checks authentication, input validation, disconnects, key release and drag ordering. Chromium tests the browser interface against an isolated test-only mock, including viewport fit (desktop, narrow and mobile), controls and the help panel. The mock never runs as part of the application. The simulated mobile run is not real iOS Safari testing. Compatibility and latency in a real GNOME session can vary with its version, desktop extension and display configuration.
 
 ## Русский
 
@@ -112,13 +98,7 @@ The Python suite checks authentication, input validation, disconnects, key relea
 
 ### Быстрый старт
 
-```bash
-./start.sh --demo
-```
-
-Открой **http://127.0.0.1:8765**, введи код из терминала и подключи тестовый экран. Реальная мышь и клавиатура в демо не используются.
-
-Для настоящего экрана установи зависимости из раздела [Install](#install-on-ubuntu-gnome-wayland), запусти `./start.sh` и явно подтверди доступ в системном диалоге GNOME. Сервер по умолчанию слушает только `127.0.0.1`. Для iPhone или второго устройства допустим отдельный приватный HTTPS-туннель, например Tailscale Serve (не Funnel).
+Установи зависимости из раздела [Install](#install-on-ubuntu-gnome-wayland), запусти `./start.sh` и явно подтверди доступ в системном диалоге GNOME. Сервер по умолчанию слушает только `127.0.0.1`. Для iPhone или второго устройства допустим отдельный приватный HTTPS-туннель, например Tailscale Serve (не Funnel).
 
 [Полная инструкция на русском](docs/GUIDE.ru.md) · [Windows и macOS](docs/GUIDE.platforms.md) · [История версий](CHANGELOG.md)
 

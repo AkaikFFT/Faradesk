@@ -3,7 +3,7 @@ const { spawn } = require('node:child_process');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const sleep = n=>new Promise(r=>setTimeout(r,n));
-const runner=spawn(process.env.PYTHON || 'python3',['desk.py','--demo','--port','0'],{
+const runner=spawn(process.env.PYTHON || 'python3',['-m','tests.fixture_server'],{
   cwd:path.join(__dirname,'..'),stdio:['ignore','pipe','inherit'],
 });
 const eventLog=async page=>page.evaluate(async()=> (await (await fetch('/api/status')).json()).events||[]);
@@ -12,7 +12,7 @@ async function expectEvent(page,match) {
     if((await eventLog(page)).some(match))return;
     await sleep(70);
   }
-  assert.fail('Expected demo event not received: '+match.toString());
+  assert.fail('Expected test fixture event not received: '+match.toString());
 }
 async function run(){
   const {url,code}=await new Promise((resolve,reject)=>{

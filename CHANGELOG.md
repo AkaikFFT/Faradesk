@@ -2,6 +2,8 @@
 
 ## 1.4
 
+- Production entry points now require the real platform capture backend and local consent. Removed the obsolete alternative capture mode and sample screen assets; automated checks use isolated test fixtures.
+
 - Added experimental Windows and macOS launchers/native adapters in the source distribution; actual operation on those OS remains unverified.
 
 - Full-viewport desktop viewer and compact bottom toolbar; no page scrolling.
@@ -28,4 +30,4 @@
 ## 1.0
 
 - Explicit GNOME portal sessions, PipeWire video, private localhost service with pairing and timeout.
-- Browser mouse, touch and keyboard controls, settings, demo backend and tests.
+- Browser mouse, touch and keyboard controls, settings and tests.

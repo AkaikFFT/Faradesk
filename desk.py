@@ -27,22 +27,6 @@ DRAG_TIMING = {
 }
 
 
-class Demo:
-    def __init__(self, *_):
-        self.frame = (ROOT / "web/demo.jpg").read_bytes()
-        self.closed = threading.Event()
-        self.events = []
-        self.size = (960, 540)
-    def start(self):
-        pass
-    def event(self, event):
-        self.events.append(tuple(event))
-        del self.events[:-40]
-    def stop(self):
-        self.closed.set()
-    dispose = stop
-
-
 def valid(e):
     def integer(x, lo, hi):
         return type(x) is int and lo <= x <= hi
@@ -271,11 +255,7 @@ class Desk:
     def status(self):
         with self.lock:
             self.last = time.monotonic()
-            r = {"state": self.state, "note": self.note, "fps": self.fps,
-                 "demo": self.factory is Demo}
-            if self.state == "on" and isinstance(self.backend, Demo):
-                r["events"] = list(self.backend.events)
-            return r
+            return {"state": self.state, "note": self.note, "fps": self.fps}
 
 
 ASSETS = {
@@ -432,7 +412,6 @@ class Server(ThreadingHTTPServer):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--demo", action="store_true", help="Тест без настоящего экрана и ввода")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--fps", type=int, default=12, choices=range(3, 25), metavar="3–24")
     parser.add_argument("--width", type=int, default=1280, choices=range(480, 1921), metavar="480–1920")
@@ -440,9 +419,7 @@ def main():
     args = parser.parse_args()
     if args.tunnel_origin and not re.fullmatch(r"https://[a-z0-9-]+\.[a-z0-9-]+\.ts\.net", args.tunnel_origin):
         parser.error("--tunnel-origin ожидает точный адрес https://компьютер.сеть.ts.net без /")
-    if args.demo:
-        factory = Demo
-    elif sys.platform in ("win32", "darwin"):
+    if sys.platform in ("win32", "darwin"):
         from native import Native
         factory = Native
     else:

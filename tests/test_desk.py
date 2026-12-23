@@ -4,12 +4,13 @@ import threading
 import time
 import unittest
 
-from desk import Demo, Desk, Server, valid, DRAG_TIMING
+from desk import Desk, Server, valid, DRAG_TIMING
+from tests.fixtures import FixtureCapture
 
 
 class TestServer(unittest.TestCase):
     def setUp(self):
-        self.desk = Desk(Demo, 12, 1280)
+        self.desk = Desk(FixtureCapture, 12, 1280)
         self.server = Server(0, self.desk, "https://pc.tailnet.ts.net")
         self.port = self.server.server_port
         self.origin = f"http://127.0.0.1:{self.port}"
@@ -47,6 +48,14 @@ class TestServer(unittest.TestCase):
             if self.desk.state == "on": return
             time.sleep(.01)
         self.fail("Mock failed to start")
+
+    def test_production_status_does_not_expose_input_history(self):
+        cookie=self.pair()
+        self.start(cookie)
+        self.assertEqual(self.request("/api/input", {"events":[["key",30,1]]}, cookie)[0],204)
+        code, _, data=self.request("/api/status",cookie=cookie)
+        self.assertEqual(code,200)
+        self.assertEqual(set(json.loads(data)), {"state","note","fps"})
 
     def test_auth_and_origin(self):
         self.assertEqual(self.request("/")[0],200)

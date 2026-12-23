@@ -32,12 +32,11 @@ function paint(data={}){
   state=authenticated?data.state||'off':'off';
   $('status').dataset.state=state;
   $('status').textContent=({on:'Подключён',waiting:'GNOME…',off:'Не подключён'})[state];
-  $('mode-label').textContent=data.demo?'Демо • без доступа к системе':loopback?'Локальный доступ':'Приватный HTTPS';
   $('pair').hidden=authenticated;$('session-controls').hidden=!authenticated;
   $('start').hidden=!authenticated||state!=='off';
   $('subtitle').textContent=!authenticated?'Код из терминала.':
     state==='waiting'?'Подтверди экран и управление в GNOME.':
-    state==='on'?'Подключение…':data.demo?'Демо: тестовый экран.':
+    state==='on'?'Подключение…':
     'Разрешение GNOME обязательно.';
   $('stop').disabled=state==='off';
   $('quick-drag').disabled=state!=='on';
