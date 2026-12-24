@@ -41,7 +41,7 @@ function paint(data={}){
   state=authenticated?data.state||'off':'off';
   $('status').dataset.state=state;
   $('status').textContent=({on:tr("Connected","Подключён"),waiting:tr("Waiting…","Ожидание…"),off:tr("Disconnected","Не подключён")})[state];
-  $('pair').hidden=authenticated;$('session-controls').hidden=!authenticated;
+  $('pair').hidden=authenticated;$('instance').hidden=authenticated;$('session-controls').hidden=!authenticated;
   $('start').hidden=!authenticated||state!=='off';
   $('subtitle').textContent=!authenticated?tr("Pairing code from terminal.","Код из терминала."):
     state==='waiting'?(consent[hostPlatform]||tr("Approve the connection on the computer.","Подтверди подключение на компьютере.")):
@@ -96,11 +96,15 @@ $('frame').addEventListener('load',()=>{
 });
 $('pair').addEventListener('submit',async e=>{
   e.preventDefault();showNote();localNote='';
+  const submit=$('pair').querySelector('button[type="submit"]');
+  if(submit.disabled)return;
+  submit.disabled=true;
   try{
-    const result=await request('pair',{secret:$('password').value.trim()});
+    const result=await request('pair',{secret:$('password').value});
     if(!result.ok){showNote(await errorText(result));return;}
     $('password').value='';await status();
   }catch{showNote(tr("Cannot reach the app on the computer.","Нет связи с приложением на компьютере."));}
+  finally{submit.disabled=false;}
 });
 $('start').onclick=async()=>{
   $('start').disabled=true;showNote();localNote='';

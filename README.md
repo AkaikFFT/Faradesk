@@ -2,7 +2,7 @@
 
 ![FaraDesk — Твой рабочий стол в браузере Codex / Your desktop in Codex Browser](docs/assets/faradesk-sakura-motion.gif)
 
-![FaraDesk 1.0.3](https://img.shields.io/badge/version-1.0.3-86caa8)
+![FaraDesk 1.0.4](https://img.shields.io/badge/version-1.0.4-86caa8)
 ![Python 3](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Ubuntu Wayland](https://img.shields.io/badge/Ubuntu_GNOME_Wayland-verified-5865F2)
 ![Windows / macOS](https://img.shields.io/badge/Windows_%2F_macOS-native_experimental-BA8141)
@@ -70,6 +70,8 @@ bash start.sh
 6. Теперь Dot может выполнять разрешённые действия через панель FaraDesk. По завершении нажми «Отключить» или останови сервер.
 
 Важно: адрес `127.0.0.1` означает компьютер, на котором работает браузер. Используй локальный Codex Browser на компьютере с FaraDesk, а не удалённый облачный браузер.
+
+Если код отклонён, сравни **ID экземпляра** на странице и в терминале. Открой точный адрес из текущего терминала, скопируй весь код (дефисы и пробелы необязательны, регистр не важен). После пяти неверных попыток действует десятисекундная задержка. Не публикуй код.
 
 Если порт занят предыдущим запуском, останови свой старый экземпляр либо запусти `bash start.sh --port 8766` и открой новый адрес. Для снижения нагрузки: `bash start.sh --fps 8 --width 960` (обычно 12 FPS / до 1280 пикселей).
 
@@ -166,6 +168,8 @@ At launch, choose **1 — English** or **2 — Русский** in the terminal.
 6. Dot can now use the FaraDesk controls for authorized tasks. Disconnect or stop the server when finished.
 
 Important: `127.0.0.1` points to the computer running the browser. Use the local Codex Browser on the computer running FaraDesk, not a remote cloud browser.
+
+If pairing fails, compare the **Instance ID** on the page and in the terminal. Open the exact address printed by the current server and copy the full code (hyphens, whitespace and case do not matter). Five failed attempts trigger a ten-second cooldown. Do not share the code.
 
 If the port is occupied by a previous instance, stop your own old instance or use `bash start.sh --port 8766` and open the new URL. For a lower-rate stream: `bash start.sh --fps 8 --width 960` (default: 12 FPS / up to 1280 pixels wide).
 

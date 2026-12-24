@@ -1,4 +1,4 @@
-# FaraDesk 1.0.3 — Linux Hyprland (experimental)
+# FaraDesk 1.0.4 — Linux Hyprland (experimental)
 
 При запуске выберите 1 — English или 2 — Русский. / On startup choose 1 — English or 2 — Russian. Use `--lang en` or `--lang ru` to skip this prompt.
 

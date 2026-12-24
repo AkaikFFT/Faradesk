@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FaraDesk 1.0.3</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+<title>FaraDesk 1.0.4</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
 </head><body>
 <main id="viewer">
   <section class="screen" id="screen">
@@ -9,7 +9,8 @@
     <span id="drag-point" aria-hidden="true" hidden>1</span>
     <div id="empty" class="empty">
       <p id="subtitle">Pairing code from terminal.</p>
-      <form id="pair"><label for="password" class="sr">Pairing code</label><div class="row"><input id="password" placeholder="Pairing code" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false"><button class="primary" type="submit">Sign in</button></div></form>
+      <form id="pair"><label for="password" class="sr">Pairing code</label><div class="row"><input id="password" inputmode="text" maxlength="256" placeholder="Pairing code" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false"><button class="primary" type="submit">Sign in</button></div></form>
+      <p id="instance" class="muted">Instance ID: <code>__INSTANCE__</code></p>
       <button class="primary" id="start" hidden>Connect screen</button>
       <p class="feedback" id="feedback" role="alert"></p>
     </div>

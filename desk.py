@@ -20,7 +20,7 @@ import time
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 LEASE = 10
 # Seconds: source settle, hold, threshold step, DnD handshake, target settle.
 DRAG_TIMING = {
@@ -28,6 +28,37 @@ DRAG_TIMING = {
     "slow": (.170, .170, .075, .460, .270),
     "fast": (.080, .080, .040, .215, .150),
 }
+
+# 40 uniform base32 characters = 200 bits. Avoid I/O/0/1 and case
+# ambiguity in terminal fonts. Hyphens and copy/paste whitespace are formatting.
+PAIR_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+
+def new_pairing_code():
+    return "".join(secrets.choice(PAIR_ALPHABET) for _ in range(40))
+
+
+def format_pairing_code(code):
+    return "-".join(code[i:i+5] for i in range(0, len(code), 5))
+
+
+def normalize_pairing_code(value):
+    if type(value) is not str or len(value) > 256:
+        return None
+    value = value.strip()
+    for prefix in ("Pairing code:", "Код из терминала:"):
+        if value.startswith(prefix):
+            value = value[len(prefix):]
+            break
+    # Ignore harmless clipboard separators, but reject other alphabets,
+    # punctuation, lookalikes and any extra text.
+    value = re.sub(r"[\s\u200b\ufeff-]+", "", value)
+    if not value.isascii():
+        return None
+    value = value.upper()
+    if len(value) != 40 or any(c not in PAIR_ALPHABET for c in value):
+        return None
+    return value
 
 
 def valid(e):
@@ -69,7 +100,8 @@ class Desk:
     def __init__(self, backend, fps, width, host_platform="linux"):
         self.host_platform = host_platform
         self.factory, self.fps, self.width = backend, fps, width
-        self.secret, self.cookie = secrets.token_urlsafe(24), secrets.token_urlsafe(32)
+        self.secret, self.cookie = new_pairing_code(), secrets.token_urlsafe(32)
+        self.instance = secrets.token_hex(4).upper()
         self.lock = threading.RLock()
         self.backend = None
         self.state, self.note = "off", ""
@@ -89,15 +121,19 @@ class Desk:
 
     def pair(self, secret):
         with self.lock:
-            if time.monotonic() < self.retry:
-                return False
-            if type(secret) is str and secret.isascii() and hmac.compare_digest(secret, self.secret):
+            now = time.monotonic()
+            if now < self.retry:
+                return "locked", max(1, math.ceil(self.retry-now))
+            candidate = normalize_pairing_code(secret)
+            if candidate is not None and hmac.compare_digest(candidate, self.secret):
                 self.pairing_failures = 0
-                return True
+                self.retry = 0
+                return "ok", 0
             self.pairing_failures += 1
             if self.pairing_failures % 5 == 0:
-                self.retry = time.monotonic() + 10
-            return False
+                self.retry = now + 10
+                return "locked", 10
+            return ("format" if candidate is None else "incorrect"), 0
 
     def start(self):
         with self.lock:
@@ -341,7 +377,11 @@ class Handler(BaseHTTPRequestHandler):
             file, kind = ASSETS[path]
             if path == "/" and i18n.language == "en":
                 file = "index.en.html"
-            return self.send(200, (ROOT / "web" / file).read_bytes(), kind)
+            data = (ROOT / "web" / file).read_bytes()
+            if path == "/":
+                # Display only an independent, public instance identifier.
+                data = data.replace(b"__INSTANCE__", self.desk.instance.encode("ascii"))
+            return self.send(200, data, kind)
         if not self.auth():
             return self.reply(401, {"error": tr("A pairing code from the terminal is required.", "Нужен код из терминала.")})
         if path == "/api/status":
@@ -380,8 +420,17 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         flags = "; Path=/; HttpOnly; SameSite=Strict" + ("; Secure" if self.origin.startswith("https:") else "")
         if path == "/api/pair":
-            if not self.desk.pair(body.get("secret")):
-                return self.reply(403, {"error": tr("Incorrect code or too many attempts.", "Код неверный или слишком много попыток.")})
+            result, retry = self.desk.pair(body.get("secret"))
+            if result == "locked":
+                return self.reply(429, {"error": tr(f"Too many attempts. Wait {retry} seconds, then try the current code.",
+                                                       f"Слишком много попыток. Подожди {retry} сек. и введи текущий код."),
+                                        "retry_after": retry})
+            if result == "format":
+                return self.reply(403, {"error": tr("Invalid code format. Copy the full pairing code from the terminal (40 letters/digits).",
+                                                       "Неверный формат. Скопируй полный код из терминала (40 букв/цифр).")})
+            if result == "incorrect":
+                return self.reply(403, {"error": tr("Incorrect code. Compare the instance ID with the terminal; use the current pairing code.",
+                                                       "Код не совпадает. Сверь ID экземпляра с терминалом и введи текущий код.")})
             return self.reply(200, {"ok": True}, cookie="desk=" + self.desk.cookie + flags)
         if not self.auth():
             return self.reply(401, {"error": tr("A pairing code from the terminal is required.", "Нужен код из терминала.")})
@@ -477,7 +526,8 @@ def main():
                            f"Не удалось открыть порт {args.port}: {error}. Останови предыдущий экземпляр или укажи --port 8766.\n"))
     with server:
         print(f"FaraDesk {VERSION} [{selected}]: http://127.0.0.1:{server.server_port}\n"
-              + tr("Pairing code: ", "Код из терминала: ") + server.desk.secret + "\n"
+              + tr("Pairing code: ", "Код из терминала: ") + format_pairing_code(server.desk.secret) + "\n"
+              + tr("Instance ID: ", "ID экземпляра: ") + server.desk.instance + "\n"
               + tr("Ctrl+C: stop the server.", "Ctrl+C: остановить всё."), flush=True)
         if args.tunnel_origin:
             print(tr(f"Private HTTPS proxy also allowed: {args.tunnel_origin}", f"Дополнительно разрешён HTTPS-адрес приватного прокси: {args.tunnel_origin}"), flush=True)

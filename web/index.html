@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Фара Деск 1.0.3</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+<title>Фара Деск 1.0.4</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
 </head><body>
 <main id="viewer">
   <section class="screen" id="screen">
@@ -9,7 +9,8 @@
     <span id="drag-point" aria-hidden="true" hidden>1</span>
     <div id="empty" class="empty">
       <p id="subtitle">Код из терминала.</p>
-      <form id="pair"><label for="password" class="sr">Код подключения</label><div class="row"><input id="password" placeholder="Код подключения" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false"><button class="primary" type="submit">Войти</button></div></form>
+      <form id="pair"><label for="password" class="sr">Код подключения</label><div class="row"><input id="password" inputmode="text" maxlength="256" placeholder="Код подключения" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false"><button class="primary" type="submit">Войти</button></div></form>
+      <p id="instance" class="muted">ID экземпляра: <code>__INSTANCE__</code></p>
       <button class="primary" id="start" hidden>Подключить экран</button>
       <p class="feedback" id="feedback" role="alert"></p>
     </div>

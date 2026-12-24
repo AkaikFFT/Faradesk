@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4 — Reliable pairing
+
+- Unambiguous 200-bit pairing codes tolerate case, separators and clipboard whitespace.
+- Public instance ID identifies the exact running server; separate format, incorrect-code and cooldown feedback.
+- Frozen Windows/macOS builds now test pairing with the actual code printed by the executable. Owner approval remains mandatory for capture/input.
+
 ## 1.0.3 — English and Russian
 
 - English/Russian session interface, terminal prompts, errors and agent guide.

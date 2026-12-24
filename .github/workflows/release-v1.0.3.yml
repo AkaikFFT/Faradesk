@@ -1,20 +1,5 @@
 name: Publish FaraDesk 1.0.3
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/release-v1.0.3.yml'
-      - 'desk.py'
-      - 'i18n.py'
-      - 'web/**'
-      - 'portal.py'
-      - 'hyprland.py'
-      - 'native.py'
-      - 'linux_bootstrap.py'
-      - 'start*'
-      - 'requirements-native.txt'
-      - 'scripts/**'
-      - 'tests/**'
   workflow_dispatch:
 permissions:
   contents: read

@@ -4,7 +4,7 @@ import threading
 import time
 import unittest
 
-from desk import Desk, Server, valid, DRAG_TIMING, select_backend
+from desk import Desk, Server, valid, DRAG_TIMING, select_backend, format_pairing_code
 from tests.fixtures import FixtureCapture
 
 
@@ -69,6 +69,34 @@ class TestServer(unittest.TestCase):
         self.assertEqual(self.request("/", Host="evil.example")[0],403)
         c=self.pair()
         self.assertEqual(self.request("/api/start", {},c, Origin="https://evil.example")[0],403)
+
+    def test_clipboard_code_and_instance(self):
+        code = format_pairing_code(self.desk.secret)
+        status, _, page = self.request("/")
+        self.assertEqual(status, 200)
+        self.assertIn(self.desk.instance.encode(), page)
+        self.assertNotIn(self.desk.secret.encode(), page)
+        self.assertNotIn(code.encode(), page)
+        copied = "Pairing code: " + code.lower().replace("-", " \r\n\u200b") + "\n"
+        self.assertEqual(self.request("/api/pair", {"secret": copied})[0],200)
+
+    def test_reject_other_instances_and_lockout(self):
+        another = Desk(FixtureCapture,12,1280)
+        self.assertNotEqual(another.instance,self.desk.instance)
+        for _ in range(4):
+            self.assertEqual(self.request("/api/pair", {"secret": another.secret})[0],403)
+        status, _, result = self.request("/api/pair", {"secret": another.secret})
+        self.assertEqual(status,429)
+        self.assertEqual(json.loads(result)["retry_after"],10)
+        self.assertEqual(self.request("/api/pair", {"secret": self.desk.secret})[0],429)
+        # Simulate the end of the actual enforced timeout, without real sleeping.
+        self.desk.retry = time.monotonic()-1
+        self.assertEqual(self.request("/api/pair", {"secret": self.desk.secret})[0],200)
+        self.assertEqual(self.desk.pairing_failures,0)
+
+    def test_unicode_lookalike_or_truncated_code_rejected(self):
+        for candidate in (self.desk.secret[:-1], "А"+self.desk.secret[1:], "prefix "+self.desk.secret):
+            self.assertEqual(self.request("/api/pair", {"secret": candidate})[0],403)
 
     def test_tunnel_cookie_secure_exact_origin(self):
         host = "pc.tailnet.ts.net"

@@ -41,14 +41,15 @@ async function run(){
     async function signIn(page){
       await page.goto(url);
       assert.equal(await page.locator('html').getAttribute('lang'),lang);
-      assert.match(await page.title(),/1\.0\.3/);
+      assert.match(await page.locator('#instance code').textContent(),/^[A-F0-9]{8}$/);
+      assert.match(await page.title(),/1\.0\.4/);
       if(lang==='en') assert.doesNotMatch(await page.locator('body').innerText(),/[А-Яа-яЁё]/);
       await page.locator('#password').fill('bad-code');
       await page.getByRole('button',{name:loc('Войти','Sign in')}).click();
-      await page.getByText(loc('Код неверный или слишком много попыток.','Incorrect code or too many attempts.')).waitFor();
+      await page.getByText(loc('Неверный формат. Скопируй полный код из терминала (40 букв/цифр).','Invalid code format. Copy the full pairing code from the terminal (40 letters/digits).')).waitFor();
       await page.waitForTimeout(120);
       assert.equal((await page.request.get(url+'/api/frame')).status(),401);
-      await page.locator('#password').fill(code);
+      await page.locator('#password').fill(code.toLowerCase().match(/.{1,5}/g).join('-'));
       await page.getByRole('button',{name:loc('Войти','Sign in')}).click();
       await page.locator('#start').waitFor();
       const host=await page.evaluate(async()=> (await (await fetch('/api/status')).json()).platform);
