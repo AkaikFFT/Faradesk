@@ -1,11 +1,11 @@
 {
   "name": "faradesk",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Browser test runner for FaraDesk",
   "scripts": {
     "test": "npm run test:browser",
-    "test:browser": "node tests/browser.cjs"
+    "test:browser": "node tests/browser.cjs ru && node tests/browser.cjs en"
   },
   "devDependencies": {
     "playwright": "1.62.1"

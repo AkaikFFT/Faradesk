@@ -14,6 +14,7 @@ if __name__ == "__main__":
         from native import Native
         from desk import ROOT
         assert (ROOT / "web" / "index.html").is_file()
+        assert (ROOT / "web" / "index.en.html").is_file()
         print("macOS dependencies and web assets available")
     else:
         sys.argv.insert(1, "--backend")

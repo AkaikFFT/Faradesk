@@ -3,6 +3,7 @@
 Only the interactive user may start a capture/input session in their own console.
 No service installation, elevated execution, clipboard access, or OS permission bypass.
 """
+from i18n import tr
 import io
 import select
 import sys
@@ -29,25 +30,25 @@ def win_scan(code):
         return EXTENDED_WIN[code], True
     if 1 <= code <= 88:
         return code, False
-    raise ValueError("Unsupported Windows key")
+    raise ValueError(tr("Unsupported Windows key", "Неподдерживаемая клавиша Windows"))
 
 def mac_key(code):
     if code not in MAC_KEYS:
-        raise ValueError("Unsupported macOS key")
+        raise ValueError(tr("Unsupported macOS key", "Неподдерживаемая клавиша macOS"))
     return MAC_KEYS[code]
 
 
 def terminal_consent(closed):
     if not sys.stdin.isatty():
-        raise RuntimeError("Run FaraDesk from your interactive local terminal.")
+        raise RuntimeError(tr("Run FaraDesk from your interactive local terminal.", "Запусти FaraDesk в интерактивном локальном терминале."))
     while not closed.is_set():
         if CONSENT_LOCK.acquire(timeout=.15):
             break
     else:
-        raise RuntimeError("Cancelled")
+        raise RuntimeError(tr("Cancelled", "Отменено"))
     try:
         if closed.is_set():
-            raise RuntimeError("Cancelled")
+            raise RuntimeError(tr("Cancelled", "Отменено"))
         # Discard stale responses before asking for fresh, local approval.
         if sys.platform=="win32":
             import msvcrt
@@ -55,8 +56,8 @@ def terminal_consent(closed):
         else:
             import termios
             termios.tcflush(sys.stdin.fileno(),termios.TCIFLUSH)
-        print("\nBrowser requests screen viewing + input. Approve only your own request.", flush=True)
-        print("Press Y to approve (then Enter on macOS), or N to deny. 60 seconds.", flush=True)
+        print(tr("\nBrowser requests screen viewing + input. Approve only your own request.", "\nБраузер запрашивает просмотр экрана и управление. Подтверждай только собственный запрос."), flush=True)
+        print(tr("Press Y to approve (then Enter on macOS), or N to deny. 60 seconds.", "Нажми Y для разрешения (затем Enter на macOS) или N для отказа. 60 секунд."), flush=True)
         deadline=time.monotonic()+60
         while not closed.is_set() and time.monotonic()<deadline:
             value=None
@@ -71,11 +72,11 @@ def terminal_consent(closed):
                     value=sys.stdin.readline().strip()
             if value is not None:
                 if value.lower()=="y" and not closed.is_set():
-                    print("Approved. Keep this terminal open; Ctrl+C stops the server.",flush=True)
+                    print(tr("Approved. Keep this terminal open; Ctrl+C stops the server.", "Разрешено. Не закрывай терминал; Ctrl+C остановит сервер."),flush=True)
                     return
                 if value.strip():
                     break
-        raise RuntimeError("Permission denied, cancelled, or expired.")
+        raise RuntimeError(tr("Permission denied, cancelled, or expired.", "Разрешение отклонено, отменено или истекло."))
     finally:
         CONSENT_LOCK.release()
 
@@ -88,7 +89,7 @@ def windows_primary_monitor(monitors):
     """
     displays = list(monitors[1:])
     if not displays:
-        raise RuntimeError("No interactive Windows display was found.")
+        raise RuntimeError(tr("No interactive Windows display was found.", "Интерактивный дисплей Windows не найден."))
     for monitor in displays:
         if monitor.get("left") == 0 and monitor.get("top") == 0:
             return dict(monitor)
@@ -158,7 +159,7 @@ class WindowsInput:
         if typ: event.payload.key=data
         else: event.payload.mouse=data
         if self.u.SendInput(1,self.c.byref(event),self.c.sizeof(event))!=1:
-            raise OSError("Windows rejected input (secure or elevated desktop may be inaccessible).")
+            raise OSError(tr("Windows rejected input (secure or elevated desktop may be inaccessible).", "Windows отклонила ввод (защищённый рабочий стол или окно с повышенными правами могут быть недоступны)."))
 
     def cursor_position(self):
         info = self.CursorInfo()
@@ -172,7 +173,7 @@ class WindowsInput:
 
     def move(self,x,y):
         if not self.u.SetCursorPos(round(x), round(y)):
-            raise OSError("Windows rejected pointer position")
+            raise OSError(tr("Windows rejected pointer position", "Windows отклонила позицию указателя"))
 
     def button(self,code,down):
         d,u={272:(2,4),273:(8,16),274:(32,64)}[code]
@@ -200,21 +201,20 @@ def require_macos_permissions(q, ax):
     a preflight query alone does not register it.
     """
     if not hasattr(q, "CGPreflightScreenCaptureAccess"):
-        raise RuntimeError("FaraDesk requires macOS 10.15+ for screen recording permissions.")
+        raise RuntimeError(tr("FaraDesk requires macOS 10.15+ for screen recording permissions.", "Для разрешений захвата экрана FaraDesk требует macOS 10.15+."))
     if not q.CGPreflightScreenCaptureAccess():
         q.CGRequestScreenCaptureAccess()
     if not ax.AXIsProcessTrusted():
         ax.AXIsProcessTrustedWithOptions({ax.kAXTrustedCheckOptionPrompt: True})
     missing=[]
     if not q.CGPreflightScreenCaptureAccess():
-        missing.append("Screen & System Audio Recording (Screen Recording on older macOS)")
+        missing.append(tr("Screen & System Audio Recording (Screen Recording on older macOS)", "Запись экрана и системного звука (Запись экрана на старых macOS)"))
     if not ax.AXIsProcessTrusted():
-        missing.append("Accessibility")
+        missing.append(tr("Accessibility", "Универсальный доступ"))
     if missing:
         raise RuntimeError(
-            "macOS permissions required: " + "; ".join(missing) +
-            ". Open System Settings → Privacy & Security, allow the Terminal/Python "
-            "app shown by macOS, fully quit and relaunch FaraDesk, then connect again."
+            tr("macOS permissions required: ", "Требуются разрешения macOS: ") + "; ".join(missing) +
+            tr(". Open System Settings → Privacy & Security, allow the Terminal/Python app shown by macOS, fully quit and relaunch FaraDesk, then connect again.", ". Открой Системные настройки → Конфиденциальность и безопасность, разреши доступ приложению Terminal/Python, которое показывает macOS, полностью закрой и перезапусти FaraDesk, затем подключись снова.")
         )
 
 
@@ -237,7 +237,7 @@ class MacInput:
 
     def post(self,event):
         if event is None:
-            raise RuntimeError("macOS could not create the requested input event.")
+            raise RuntimeError(tr("macOS could not create the requested input event.", "macOS не смогла создать запрошенное событие ввода."))
         self.q.CGEventPost(self.q.kCGHIDEventTap,event)
 
     def move(self,x,y):
@@ -258,7 +258,7 @@ class MacInput:
         d,u,b=events[code]
         event=q.CGEventCreateMouseEvent(None,d if down else u,self.point,b)
         if event is None:
-            raise RuntimeError("macOS could not create a mouse event.")
+            raise RuntimeError(tr("macOS could not create a mouse event.", "macOS не смогла создать событие мыши."))
         now=time.monotonic()
         point=(self.point[0], self.point[1])
         previous=self.clicks.get(code)
@@ -306,15 +306,15 @@ class Native:
         self.input_lock=threading.RLock()
     def start(self):
         if sys.platform not in ("win32","darwin"):
-            raise RuntimeError("Native adapter is only for macOS or Windows.")
+            raise RuntimeError(tr("Native adapter is only for macOS or Windows.", "Нативный адаптер предназначен только для macOS или Windows."))
         terminal_consent(self.closed)
         if self.closed.is_set():
-            raise RuntimeError("Cancelled")
+            raise RuntimeError(tr("Cancelled", "Отменено"))
         try:
             import mss
             from PIL import Image
         except ImportError as e:
-            raise RuntimeError("Install requirements-native.txt in your local virtual environment.") from e
+            raise RuntimeError(tr("Install requirements-native.txt in your local virtual environment.", "Установи зависимости из requirements-native.txt в локальном виртуальном окружении.")) from e
         self.mss,self.Image=mss,Image
         self.driver=WindowsInput() if sys.platform=="win32" else MacInput()
         self.worker=threading.Thread(target=self.pump,daemon=True)
@@ -323,7 +323,7 @@ class Native:
         while not self.frame and not self.closed.is_set() and time.monotonic()<deadline:
             self.closed.wait(.05)
         if not self.frame:
-            raise RuntimeError(self.error or "Native screenshot unavailable.")
+            raise RuntimeError(self.error or tr("Native screenshot unavailable.", "Не удалось получить кадр с рабочего стола."))
 
     def pump(self):
         try:
@@ -356,13 +356,13 @@ class Native:
         with self.input_lock:
             kind,*args=event
             if self.closed.is_set():
-                raise RuntimeError("Native session closed")
+                raise RuntimeError(tr("Native session closed", "Нативный сеанс закрыт"))
             if kind=="move":
                 x,y=args
                 self.driver.move(self.monitor["left"]+x*(self.size[0]-1),
                                  self.monitor["top"]+y*(self.size[1]-1))
             elif kind=="symbol":
-                raise ValueError("Use physical keyboard input or the EN/RU typing box.")
+                raise ValueError(tr("Use physical keyboard input or the EN/RU typing box.", "Используй физическую клавиатуру или поле ввода EN/RU."))
             elif kind in ("key","button"):
                 entry=(kind,args[0])
                 if args[1]:
@@ -373,7 +373,7 @@ class Native:
             elif kind=="wheel":
                 self.driver.wheel(*args)
             else:
-                raise ValueError("Unknown input event")
+                raise ValueError(tr("Unknown input event", "Неизвестное событие ввода"))
 
     def stop(self):
         self.closed.set()

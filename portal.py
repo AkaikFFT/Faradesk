@@ -1,4 +1,5 @@
 """Per-session GNOME Wayland access through XDG Desktop Portal."""
+from i18n import tr
 import os
 import threading
 import time
@@ -25,13 +26,13 @@ class Portal:
 
     def start(self):
         if os.environ.get("XDG_SESSION_TYPE") != "wayland" or not os.environ.get("WAYLAND_DISPLAY"):
-            raise RuntimeError("Запусти из терминала в своём сеансе GNOME Wayland, без sudo.")
+            raise RuntimeError(tr("Launch from your own local GNOME Wayland terminal without sudo.", "Запусти из терминала в своём сеансе GNOME Wayland, без sudo."))
         try:
             import gi
             gi.require_version("Gst", "1.0")
             from gi.repository import Gio, GLib, Gst
         except (ImportError, ValueError) as error:
-            raise RuntimeError("Не хватает Python GI или GStreamer. См. установку в README.") from error
+            raise RuntimeError(tr("Python GI or GStreamer is missing. See installation in README.", "Не хватает Python GI или GStreamer. См. установку в README.")) from error
         self.Gio, self.GLib, self.Gst = Gio, GLib, Gst
         self.ctx = GLib.MainContext.new()
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
@@ -47,11 +48,11 @@ class Portal:
         self.request(CAST, "SelectSources", "(oa{sv})", (self.session,), opts)
         result = self.request(REMOTE, "Start", "(osa{sv})", (self.session, ""), {})
         if result.get("devices", 0) & 3 != 3 or not result.get("streams"):
-            raise RuntimeError("GNOME не разрешил экран, клавиатуру и мышь.")
+            raise RuntimeError(tr("GNOME did not approve screen, keyboard and mouse access.", "GNOME не разрешил экран, клавиатуру и мышь."))
         self.node, properties = result["streams"][0]
         self.size = properties.get("logical_size", properties.get("size", (0, 0)))
         if min(self.size) <= 0:
-            raise RuntimeError("GNOME не сообщил логический размер монитора.")
+            raise RuntimeError(tr("GNOME did not report the logical monitor size.", "GNOME не сообщил логический размер монитора."))
         variant, fds = self.bus.call_with_unix_fd_list_sync(
             BUS, PATH, CAST, "OpenPipeWireRemote", GLib.Variant("(oa{sv})", (self.session, {})),
             GLib.VariantType.new("(h)"), Gio.DBusCallFlags.NONE, 3000, None, None
@@ -68,7 +69,7 @@ class Portal:
             "jpegenc quality=68 ! appsink name=out sync=false max-buffers=1 drop=true"
         )
         if self.closed.is_set():
-            raise RuntimeError("Сеанс отменён.")
+            raise RuntimeError(tr("Session cancelled.", "Сеанс отменён."))
         self.sink = self.pipeline.get_by_name("out")
         self.msgbus = self.pipeline.get_bus()
         self.ctx.push_thread_default()
@@ -79,12 +80,12 @@ class Portal:
         finally:
             self.ctx.pop_thread_default()
         if self.pipeline.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
-            raise RuntimeError("Не удалось запустить захват PipeWire.")
+            raise RuntimeError(tr("Could not start PipeWire capture.", "Не удалось запустить захват PipeWire."))
         deadline = time.monotonic() + 8
         while not self.frame and time.monotonic() < deadline and not self.closed.is_set():
             self.pull()
         if not self.frame:
-            raise RuntimeError("PipeWire не прислал кадр.")
+            raise RuntimeError(tr("PipeWire did not deliver a frame.", "PipeWire не прислал кадр."))
         self.pump_thread = threading.Thread(target=self.pump, daemon=True)
         self.pump_thread.start()
 
@@ -114,7 +115,7 @@ class Portal:
         try:
             self.pending = expected
             if self.closed.is_set():
-                raise RuntimeError("Сеанс отменён.")
+                raise RuntimeError(tr("Session cancelled.", "Сеанс отменён."))
             (actual,) = self.call(iface, method, sig, (*positional, options))
             self.pending = actual
             until = time.monotonic() + 90
@@ -128,7 +129,7 @@ class Portal:
                     self.call(REQUEST, "Close", "()", (), actual)
                 except self.GLib.Error:
                     pass
-                raise RuntimeError("Разрешение GNOME отклонено, отменено или истекло.")
+                raise RuntimeError(tr("GNOME permission was denied, cancelled or expired.", "Разрешение GNOME отклонено, отменено или истекло."))
             return result
         finally:
             self.pending = None

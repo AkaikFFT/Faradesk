@@ -12,12 +12,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class CliSmoke(unittest.TestCase):
     def test_native_server_listens_before_consent(self):
+        for lang in ("en", "ru"):
+            with self.subTest(lang=lang):
+                self.check_server(lang)
+
+    def check_server(self, lang):
         backend=select_backend()
         env={**os.environ,"PYTHONIOENCODING":"utf-8"}
         with TemporaryDirectory() as temp:
             path=Path(temp)/"server.log"
             with path.open("wb") as stream:
-                proc=subprocess.Popen([sys.executable,str(ROOT/"desk.py"),"--backend",backend,"--port","0"],cwd=ROOT,env=env,stdout=stream,stderr=subprocess.STDOUT)
+                proc=subprocess.Popen([sys.executable,str(ROOT/"desk.py"),"--backend",backend,"--port","0","--lang",lang],cwd=ROOT,env=env,stdout=stream,stderr=subprocess.STDOUT)
                 try:
                     import re
                     url=None
@@ -28,10 +33,12 @@ class CliSmoke(unittest.TestCase):
                             url=match.group(0);break
                         if proc.poll() is not None:break
                         time.sleep(.05)
-                    self.assertIsNotNone(url,"Server failed before handshake: "+re.sub(r"Код из терминала: [^\r\n]+", "Код из терминала: [redacted]", data))
+                    self.assertIsNotNone(url,"Server failed before handshake: "+re.sub(r"(?:Код из терминала|Pairing code): [^\r\n]+", "Код из терминала: [redacted]", data))
                     self.assertIn(backend, data)
                     with urllib.request.urlopen(url,timeout=3) as page:
                         self.assertEqual(page.status,200)
+                        self.assertIn(f'lang="{lang}"'.encode(),page.read())
+                    self.assertIn("Pairing code:" if lang=="en" else "Код из терминала:",path.read_text("utf-8"))
                     with self.assertRaises(urllib.error.HTTPError) as denied:
                         urllib.request.urlopen(url+"/api/frame",timeout=3)
                     self.assertEqual(denied.exception.code,401)

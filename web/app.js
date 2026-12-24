@@ -1,4 +1,5 @@
 import {keys,mods,chord,normalize,textStrokes} from '/keys.js';
+const tr=(en,ru)=>document.documentElement.lang==='ru'?ru:en;
 const $=id=>document.getElementById(id);
 let settings={speed:2,invert:false,tap:true,bindings:{},dragSpeed:"gnome",language:"en"};
 try{
@@ -27,25 +28,25 @@ async function request(path,data,keepalive=false){
   const init=data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive};
   return fetch('/api/'+path,{cache:'no-store',...init,signal:keepalive?undefined:AbortSignal.timeout(4500)});
 }
-async function errorText(response){try{return (await response.json()).error||'Ошибка подключения.';}catch{return 'Ошибка подключения.';}}
+async function errorText(response){try{return (await response.json()).error||tr("Connection error.","Ошибка подключения.");}catch{return tr("Connection error.","Ошибка подключения.");}}
 function paint(data={}){
   const before=state;
   if(['linux','windows','macos','hyprland'].includes(data.platform))hostPlatform=data.platform;
-  const consent={linux:'Подтверди экран и управление в системном диалоге GNOME.',windows:'Подтверди сеанс в локальном терминале Windows (Y или N).',macos:'Подтверди сеанс в локальном Terminal (Y или N). Для захвата и ввода нужны разрешения macOS.',hyprland:'Подтверди захват экрана в системном диалоге Hyprland и локальное управление.'};
-  const permission={linux:'Нужно разрешение Ubuntu GNOME Wayland.',windows:'Нужно подтверждение владельца в терминале Windows.',macos:'Нужно подтверждение владельца и разрешения Screen Recording / Accessibility в macOS.',hyprland:'Нужно подтверждение владельца и разрешение Hyprland.'};
-  const shortcut=hostPlatform==='macos'?'Ctrl+Пробел':hostPlatform==='hyprland'?'Super+Пробел (если настроено)':'Super/Win+Пробел';
+  const consent={linux:tr("Approve screen sharing and control in the GNOME system dialog.","Подтверди экран и управление в системном диалоге GNOME."),windows:tr("Approve the session in the local Windows terminal (Y or N).","Подтверди сеанс в локальном терминале Windows (Y или N)."),macos:tr("Approve the session in the local Terminal (Y or N). macOS capture and input permissions are required.","Подтверди сеанс в локальном Terminal (Y или N). Для захвата и ввода нужны разрешения macOS."),hyprland:tr("Approve screen capture in the Hyprland system dialog and local control.","Подтверди захват экрана в системном диалоге Hyprland и локальное управление.")};
+  const permission={linux:tr("Ubuntu GNOME Wayland permission is required.","Нужно разрешение Ubuntu GNOME Wayland."),windows:tr("Owner approval in the Windows terminal is required.","Нужно подтверждение владельца в терминале Windows."),macos:tr("Owner approval and macOS Screen Recording / Accessibility permissions are required.","Нужно подтверждение владельца и разрешения Screen Recording / Accessibility в macOS."),hyprland:tr("Owner approval and Hyprland permissions are required.","Нужно подтверждение владельца и разрешение Hyprland.")};
+  const shortcut=hostPlatform==='macos'?tr("Ctrl+Space","Ctrl+Пробел"):hostPlatform==='hyprland'?tr("Super+Space (if configured)","Super+Пробел (если настроено)"):tr("Super/Win+Space","Super/Win+Пробел");
   $('switch-lang').title=shortcut;
-  $('language').setAttribute('aria-label','Раскладка системы');
+  $('language').setAttribute('aria-label',tr("System keyboard layout","Раскладка системы"));
   document.querySelector('[data-chord="MetaLeft"]').textContent=hostPlatform==='macos'?'Cmd':hostPlatform==='windows'?'Win':'Super';
   state=authenticated?data.state||'off':'off';
   $('status').dataset.state=state;
-  $('status').textContent=({on:'Подключён',waiting:'Ожидание…',off:'Не подключён'})[state];
+  $('status').textContent=({on:tr("Connected","Подключён"),waiting:tr("Waiting…","Ожидание…"),off:tr("Disconnected","Не подключён")})[state];
   $('pair').hidden=authenticated;$('session-controls').hidden=!authenticated;
   $('start').hidden=!authenticated||state!=='off';
-  $('subtitle').textContent=!authenticated?'Код из терминала.':
-    state==='waiting'?(consent[hostPlatform]||'Подтверди подключение на компьютере.'):
-    state==='on'?'Подключение…':
-    (permission[hostPlatform]||'Необходимо разрешение владельца.');
+  $('subtitle').textContent=!authenticated?tr("Pairing code from terminal.","Код из терминала."):
+    state==='waiting'?(consent[hostPlatform]||tr("Approve the connection on the computer.","Подтверди подключение на компьютере.")):
+    state==='on'?tr("Connecting…","Подключение…"):
+    (permission[hostPlatform]||tr("Owner approval is required.","Необходимо разрешение владельца."));
   $('stop').disabled=state==='off';
   $('quick-drag').disabled=state!=='on';
   if(!authenticated){$('settings').hidden=true;}
@@ -68,7 +69,7 @@ async function status(){
     const reply=await request('status');
     authenticated=reply.ok;
     paint(reply.ok?await reply.json():{});
-  }catch{if(state!=='off'){paint({});showNote('Связь с компьютером пропала.');}}
+  }catch{if(state!=='off'){paint({});showNote(tr("Connection to the computer was lost.","Связь с компьютером пропала."));}}
   finally{statusBusy=false;}
 }
 async function frames(gen,fps){
@@ -99,7 +100,7 @@ $('pair').addEventListener('submit',async e=>{
     const result=await request('pair',{secret:$('password').value.trim()});
     if(!result.ok){showNote(await errorText(result));return;}
     $('password').value='';await status();
-  }catch{showNote('Нет связи с приложением на компьютере.');}
+  }catch{showNote(tr("Cannot reach the app on the computer.","Нет связи с приложением на компьютере."));}
 });
 $('start').onclick=async()=>{
   $('start').disabled=true;showNote();localNote='';
@@ -107,7 +108,7 @@ $('start').onclick=async()=>{
     const reply=await request('start',{});
     if(!reply.ok)showNote(await errorText(reply));
     await status();
-  }catch{showNote('Не удалось начать подключение.');}
+  }catch{showNote(tr("Could not start the connection.","Не удалось начать подключение."));}
   finally{$('start').disabled=false;}
 };
 async function end(path){
@@ -117,7 +118,7 @@ async function end(path){
     if(!result.ok)throw new Error(await errorText(result));
     localNote='';showNote();authenticated=path!=='logout';paint();
     await status();
-  }catch{localNote='Отключение не подтверждено. Если связи нет, сеанс завершится через 10 секунд.';showNote(localNote);}
+  }catch{localNote=tr("Disconnect was not confirmed. If the connection is lost, the session ends after 10 seconds.","Отключение не подтверждено. Если связи нет, сеанс завершится через 10 секунд.");showNote(localNote);}
 }
 $('stop').onclick=()=>end('stop');$('logout').onclick=()=>end('logout');
 $('full').onclick=async()=>{
@@ -136,7 +137,7 @@ function refreshOptions(){
   $('bindings').replaceChildren(...Object.entries(settings.bindings).map(([k,v])=>{
     const row=document.createElement('li'),label=document.createElement('span'),del=document.createElement('button');
     label.textContent=k+' → '+v;
-    del.textContent='Удалить';del.setAttribute('aria-label','Удалить назначение '+k);
+    del.textContent=tr("Delete","Удалить");del.setAttribute('aria-label',tr("Delete binding ","Удалить назначение ")+k);
     del.onclick=()=>{delete settings.bindings[k];save();refreshOptions();};row.append(label,del);return row;
   }));
 }
@@ -152,12 +153,12 @@ $('from').onkeydown=e=>{
 $('bind').onsubmit=e=>{
   e.preventDefault();
   const from=$('from').value,to=$('to').value.trim();
-  if(!Object.hasOwn(keys,from)||!chord(to)){$('bind-note').textContent='Нажми исходную клавишу и введи комбинацию вроде Ctrl+S.';return;}
-  settings.bindings[from]=to;save();refreshOptions();e.target.reset();$('bind-note').textContent='Назначение сохранено.';
+  if(!Object.hasOwn(keys,from)||!chord(to)){$('bind-note').textContent=tr("Press a source key and enter a shortcut such as Ctrl+S.","Нажми исходную клавишу и введи комбинацию вроде Ctrl+S.");return;}
+  settings.bindings[from]=to;save();refreshOptions();e.target.reset();$('bind-note').textContent=tr("Binding saved.","Назначение сохранено.");
 };
 $('reset').onclick=()=>{
   settings={speed:2,invert:false,tap:true,bindings:{},dragSpeed:"gnome",language:"en"};
-  save();refreshOptions();renderLanguage();$('bind-note').textContent='Настройки сброшены.';
+  save();refreshOptions();renderLanguage();$('bind-note').textContent=tr("Settings reset.","Настройки сброшены.");
 };
 function active(){return state==='on'&&!$('frame').hidden&&$('settings').hidden&&$('info').hidden;}
 function send(...events){
@@ -183,14 +184,14 @@ async function flush(){
         if(e[0]==='button')mouseRecent.set(e[1]+':'+e[2],performance.now()+220);
       }
       const result=await request('input',{events});
-      if(dragging){if(loopback)mouseRecent.set('272:1',performance.now()+150);dragBusy=false;setDragGuide(result.ok?'Перенос отправлен.':'Не удалось выполнить перенос.',false,1300);}
+      if(dragging){if(loopback)mouseRecent.set('272:1',performance.now()+150);dragBusy=false;setDragGuide(result.ok?tr("Drag sent.","Перенос отправлен."):tr("Could not complete the drag.","Не удалось выполнить перенос."),false,1300);}
       if(!result.ok){
-        if(typing||switching)noteTyping('Ввод не подтверждён: проверь подключение.');
+        if(typing||switching)noteTyping(tr("Input was not confirmed: check the connection.","Ввод не подтверждён: проверь подключение."));
         queue=[];break;
       }
-      if(typing&&!queue.some(e=>e[0]==='typing'))noteTyping('Клавиши отправлены. Проверь текст на компьютере.');
+      if(typing&&!queue.some(e=>e[0]==='typing'))noteTyping(tr("Keys sent. Verify the text on the computer.","Клавиши отправлены. Проверь текст на компьютере."));
     }
-  }catch{queue=[];dragBusy=false;releaseLocal(); noteTyping('Связь прервана. Проверь, что напечаталось.'); await status();}
+  }catch{queue=[];dragBusy=false;releaseLocal(); noteTyping(tr("Connection interrupted. Check what was typed.","Связь прервана. Проверь, что напечаталось.")); await status();}
   finally{sending=false;}
 }
 function releaseLocal(){
@@ -253,7 +254,7 @@ $('drag').onclick=()=>{drag=!drag;$('drag').setAttribute('aria-pressed',String(d
 let noteTimer=0;
 function noteTyping(text){
   clearTimeout(noteTimer);
-  if(text)noteTimer=setTimeout(()=>{$('typing-note').hidden=true;},text.includes('другой раскладки')?12000:4500);
+  if(text)noteTimer=setTimeout(()=>{$('typing-note').hidden=true;},text.includes(tr('different keyboard layout','другой раскладки'))?12000:4500);
   $('typing-note').textContent=text;
   $('typing-note').hidden=!text;
 }
@@ -262,7 +263,7 @@ function renderLanguage(){
   const chars=settings.language==='ru'?'йцукенгшщзхъфывапролджэячсмитьбюё':'qwertyuiopasdfghjklzxcvbnm';
   $('virtual-keys').replaceChildren(...[...chars,' ','⌫'].map(character=>{
     const button=document.createElement('button');button.type='button';
-    button.textContent=character===' '?'Пробел':character;
+    button.textContent=character===' '?tr("Space","Пробел"):character;
     button.onclick=()=>{
       if(!active()||dragPick||dragBusy)return;
       if(character==='⌫'){runChord(['Backspace']);return;}
@@ -274,22 +275,22 @@ function renderLanguage(){
 }
 function sendText(value){
   const strokes=textStrokes(value,settings.language);
-  if(!strokes){noteTyping('В тексте есть символы другой раскладки. Выбери соответствующую в системе и на сайте, либо отправь текст частями.');return false;}
-  if(strokes.length>120){noteTyping('За раз можно отправить до 120 символов.');return false;}
+  if(!strokes){noteTyping(tr("The text contains characters from a different keyboard layout. Select the matching layout on the desktop and here, or send the text in parts.","В тексте есть символы другой раскладки. Выбери соответствующую в системе и на сайте, либо отправь текст частями."));return false;}
+  if(strokes.length>120){noteTyping(tr("You can send up to 120 characters at a time.","За раз можно отправить до 120 символов."));return false;}
   // Text always starts with released modifiers, not a lingering Ctrl or Shift.
   releaseLocal();
   for(let i=0;i<strokes.length;i+=24)send(['typing',strokes.slice(i,i+24)]);
-  if(strokes.length)noteTyping('Отправляю клавиши…');
+  if(strokes.length)noteTyping(tr("Sending keys…","Отправляю клавиши…"));
   return true;
 }
-$('language').onchange=e=>{settings.language=e.target.value;save();renderLanguage();noteTyping('Убедись, что системный индикатор показывает ту же раскладку.');};
+$('language').onchange=e=>{settings.language=e.target.value;save();renderLanguage();noteTyping(tr("Make sure the system indicator shows the same keyboard layout.","Убедись, что системный индикатор показывает ту же раскладку."));};
 $('switch-lang').onclick=()=>{
   if(!active()||dragPick||dragBusy)return;
   clearInput();
   send(['layout']);
   settings.language=settings.language==='ru'?'en':'ru';
   save();renderLanguage();
-  noteTyping('Переключение отправлено. Проверь системный индикатор; если раскладка другая, укажи её вручную.');
+  noteTyping(tr("Layout switch sent. Check the system indicator; if the layout differs, select it manually.","Переключение отправлено. Проверь системный индикатор; если раскладка другая, укажи её вручную."));
 };
 $('extra-toggle').onclick=()=>{
   $('extra-keys').hidden=!$('extra-keys').hidden;
@@ -329,7 +330,7 @@ $('quick-drag').onclick=()=>{
   dragPick={source:null};
   $('quick-drag').setAttribute('aria-pressed','true');
   $('screen').classList.add('drag-select');
-  setDragGuide('1/2 · Нажми на значок или объект.',true);
+  setDragGuide(tr("1/2 · Click an icon or item.","1/2 · Нажми на значок или объект."),true);
   dragTimer=setTimeout(cancelDrag,15000);
 };
 $('drag-cancel').onclick=cancelDrag;
@@ -343,12 +344,12 @@ frame.addEventListener('click',e=>{
     $('drag-point').style.left=(e.clientX-rect.left)+'px';
     $('drag-point').style.top=(e.clientY-rect.top)+'px';
     $('drag-point').hidden=false;
-    setDragGuide('2/2 · Нажми, куда переместить.',true);
+    setDragGuide(tr("2/2 · Click the destination.","2/2 · Нажми, куда переместить."),true);
     dragTimer=setTimeout(cancelDrag,15000);
   }else{
     const source=dragPick.source;
     cancelDrag();dragBusy=true;
-    setDragGuide('Переношу…',false);
+    setDragGuide(tr("Dragging…","Переношу…"),false);
     send(['drag',...source,...xy,settings.dragSpeed]);
   }
 });

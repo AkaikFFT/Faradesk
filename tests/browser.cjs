@@ -4,11 +4,13 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
+const lang=process.argv[2]||'ru';
+const loc=(ru,en)=>lang==='en'?en:ru;
 const directory = fs.mkdtempSync(path.join(os.tmpdir(),'faradesk-fixture-'));
 const ready = path.join(directory,'ready.json');
 const sleep = n=>new Promise(r=>setTimeout(r,n));
 const runner=spawn(process.env.PYTHON || 'python3',['-m','tests.fixture_server'],{
-  cwd:path.join(__dirname,'..'),stdio:['ignore','pipe','inherit'],env:{...process.env,PYTHONIOENCODING:'utf-8',FARADESK_TEST_READY_FILE:ready},
+  cwd:path.join(__dirname,'..'),stdio:['ignore','pipe','inherit'],env:{...process.env,PYTHONIOENCODING:'utf-8',FARADESK_TEST_READY_FILE:ready,FARADESK_TEST_LANG:lang},
 });
 runner.stdout.resume();
 let startupError;
@@ -38,10 +40,16 @@ async function run(){
   try{
     async function signIn(page){
       await page.goto(url);
+      assert.equal(await page.locator('html').getAttribute('lang'),lang);
+      assert.match(await page.title(),/1\.0\.3/);
+      if(lang==='en') assert.doesNotMatch(await page.locator('body').innerText(),/[А-Яа-яЁё]/);
+      await page.locator('#password').fill('bad-code');
+      await page.getByRole('button',{name:loc('Войти','Sign in')}).click();
+      await page.getByText(loc('Код неверный или слишком много попыток.','Incorrect code or too many attempts.')).waitFor();
       await page.waitForTimeout(120);
       assert.equal((await page.request.get(url+'/api/frame')).status(),401);
       await page.locator('#password').fill(code);
-      await page.getByRole('button',{name:'Войти'}).click();
+      await page.getByRole('button',{name:loc('Войти','Sign in')}).click();
       await page.locator('#start').waitFor();
       const host=await page.evaluate(async()=> (await (await fetch('/api/status')).json()).platform);
       const note=await page.locator('#subtitle').textContent();
@@ -81,8 +89,9 @@ async function run(){
     assert.ok(narrow.renderedWidth>=810);
     assert.ok(narrow.renderedHeight>450);
     await desktop.locator('#info-open').click();
-    await desktop.getByRole('heading',{name:'Инфо · гайд для агента'}).waitFor();
-    assert.match(await desktop.locator('#info').innerText(),/1145 мс/);
+    await desktop.getByRole('heading',{name:loc('Инфо · гайд для агента','Info · agent guide')}).waitFor();
+    if(lang==='en') assert.doesNotMatch(await desktop.locator('#info').innerText(),/[А-Яа-яЁё]/);
+    assert.match(await desktop.locator('#info').innerText(),new RegExp(loc('1145 мс','1145 ms')));
     const overlay=await desktop.locator('#frame').boundingBox();
     assert.equal(overlay.height,narrow.frameHeight);
     await desktop.locator('#info-close').click();
@@ -100,7 +109,7 @@ async function run(){
     await desktop.locator('#options').click();
     await desktop.locator('#from').press('F2');
     await desktop.locator('#to').fill('Ctrl+S');
-    await desktop.locator('#bind').getByRole('button',{name:'Сохранить'}).click();
+    await desktop.locator('#bind').getByRole('button',{name:loc('Сохранить','Save')}).click();
     assert.match(await desktop.locator('#bindings').innerText(),/F2 → Ctrl\+S/);
     await desktop.locator('#drag-speed').selectOption('slow');
     await desktop.locator('#close-options').click();
@@ -142,7 +151,7 @@ async function run(){
     const wire=desktop.waitForRequest(r=>r.url().endsWith('/api/input') && r.postDataJSON()?.events?.[0]?.[0]==='drag');
     await desktop.mouse.click(...end);
     assert.equal((await wire).postDataJSON().events[0][5],'slow');
-    await desktop.getByText('Перенос отправлен.').waitFor();
+    await desktop.getByText(loc('Перенос отправлен.','Drag sent.')).waitFor();
     const tail=(await eventLog(desktop)).slice(-6);
     assert.deepEqual(tail.map(e=>e[0]), ['move','button','move','move','move','button']);
     assert.deepEqual(tail[1],['button',272,1]);
@@ -173,7 +182,7 @@ async function run(){
     assert.deepEqual((await eventLog(mobile)).slice(-4),[['key',42,1],['key',44,1],['key',44,0],['key',42,0]]);
     await mobile.locator('#text').fill('latin');
     await mobile.locator('#typing').getByRole('button').tap();
-    await mobile.getByText('В тексте есть символы другой раскладки.',{exact:false}).waitFor();
+    await mobile.getByText(loc('В тексте есть символы другой раскладки.','The text contains characters from a different keyboard layout.'),{exact:false}).waitFor();
     assert.equal(await mobile.locator('#text').inputValue(),'latin');
     await mobile.locator('#switch-lang').tap();
     await expectEvent(mobile,e=>String(e)===('key,'+(process.platform==='darwin'?29:125)+',0'));

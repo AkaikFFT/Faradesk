@@ -1,5 +1,6 @@
 """Private loopback process used only by the automated browser test runner."""
 import os
+import i18n
 import json
 from pathlib import Path
 from desk import Desk, Server, select_backend
@@ -15,6 +16,7 @@ class InstrumentedDesk(Desk):
             return status
 
 def main():
+    i18n.set_language(os.environ.get("FARADESK_TEST_LANG", "ru"))
     with Server(0, InstrumentedDesk(FixtureCapture,12,1280,select_backend())) as server:
         if filename := os.environ.get("FARADESK_TEST_READY_FILE"):
             ready = Path(filename)

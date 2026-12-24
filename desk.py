@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Private, explicitly approved browser access to the current desktop."""
 import argparse
+import i18n
+from i18n import tr
 import hmac
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,7 +20,7 @@ import time
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 LEASE = 10
 # Seconds: source settle, hold, threshold step, DnD handshake, target settle.
 DRAG_TIMING = {
@@ -81,9 +83,9 @@ class Desk:
             time.sleep(.5)
             with self.lock:
                 if self.backend and self.backend.closed.is_set():
-                    self.stop("Система или источник закрыл сеанс.")
+                    self.stop(tr("The system or capture source closed the session.", "Система или источник закрыл сеанс."))
                 elif self.backend and time.monotonic() - self.last > LEASE:
-                    self.stop("Связь с браузером прервалась. Сеанс закрыт.")
+                    self.stop(tr("Browser connection was lost. Session closed.", "Связь с браузером прервалась. Сеанс закрыт."))
 
     def pair(self, secret):
         with self.lock:
@@ -121,7 +123,9 @@ class Desk:
         if obsolete or failure:
             backend.dispose()
 
-    def stop(self, note="Сеанс закрыт."):
+    def stop(self, note=None):
+        if note is None:
+            note = tr("Session closed.", "Сеанс закрыт.")
         with self.lock:
             backend = self.backend
             ready = self.state == "on"
@@ -155,7 +159,7 @@ class Desk:
         settle, hold, step, handshake, drop = DRAG_TIMING[profile]
         def pause(seconds):
             if backend.closed.wait(seconds):
-                raise RuntimeError("Система закрыла сеанс.")
+                raise RuntimeError(tr("The system closed the session.", "Система закрыла сеанс."))
         def move_toward(ratio):
             backend.event(("move", x + (tx-x)*ratio, y + (ty-y)*ratio))
         try:
@@ -192,7 +196,7 @@ class Desk:
                 self.held.discard(entry)
         def pause(seconds):
             if backend.closed.wait(seconds):
-                raise RuntimeError("Система закрыла сеанс.")
+                raise RuntimeError(tr("The system closed the session.", "Система закрыла сеанс."))
         try:
             for code, shift in strokes:
                 if shift:
@@ -251,7 +255,7 @@ class Desk:
                     if event[0] in ("key", "button", "symbol") and not event[2]:
                         self.held.discard(k)
                 except Exception:
-                    self.stop("Не удалось передать ввод в систему.")
+                    self.stop(tr("Could not send input to the system.", "Не удалось передать ввод в систему."))
                     return False
             return True
 
@@ -316,7 +320,7 @@ class Handler(BaseHTTPRequestHandler):
             self.origin = "https://" + expected if allowed else None
         if not self.origin:
             self.close_connection = True
-            self.reply(403, {"error": "Недопустимый адрес сайта."})
+            self.reply(403, {"error": tr("Invalid site address.", "Недопустимый адрес сайта.")})
             return False
         return True
 
@@ -335,9 +339,11 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path in ASSETS:
             file, kind = ASSETS[path]
+            if path == "/" and i18n.language == "en":
+                file = "index.en.html"
             return self.send(200, (ROOT / "web" / file).read_bytes(), kind)
         if not self.auth():
-            return self.reply(401, {"error": "Нужен код из терминала."})
+            return self.reply(401, {"error": tr("A pairing code from the terminal is required.", "Нужен код из терминала.")})
         if path == "/api/status":
             return self.reply(200, self.desk.status())
         if path == "/api/frame":
@@ -365,20 +371,20 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.headers.get("Origin") != self.origin:
             self.close_connection = True
-            return self.reply(403, {"error": "Недопустимый источник запроса."})
+            return self.reply(403, {"error": tr("Invalid request origin.", "Недопустимый источник запроса.")})
         try:
             body = self.body()
         except (ValueError, KeyError, TimeoutError, RecursionError):
             self.close_connection = True
-            return self.reply(400, {"error": "Невалидный запрос."})
+            return self.reply(400, {"error": tr("Invalid request.", "Невалидный запрос.")})
         path = urlsplit(self.path).path
         flags = "; Path=/; HttpOnly; SameSite=Strict" + ("; Secure" if self.origin.startswith("https:") else "")
         if path == "/api/pair":
             if not self.desk.pair(body.get("secret")):
-                return self.reply(403, {"error": "Код неверный или слишком много попыток."})
+                return self.reply(403, {"error": tr("Incorrect code or too many attempts.", "Код неверный или слишком много попыток.")})
             return self.reply(200, {"ok": True}, cookie="desk=" + self.desk.cookie + flags)
         if not self.auth():
-            return self.reply(401, {"error": "Нужен код из терминала."})
+            return self.reply(401, {"error": tr("A pairing code from the terminal is required.", "Нужен код из терминала.")})
         if path == "/api/start":
             return self.reply(202 if self.desk.start() else 409, {"ok": True})
         if path in ("/api/stop", "/api/logout"):
@@ -394,9 +400,9 @@ class Handler(BaseHTTPRequestHandler):
             if (not isinstance(events, list) or not 1 <= len(events) <= 64
                     or not all(map(valid, events))
                     or (any(e[0] in ("drag","typing","layout") for e in events) and len(events) != 1)):
-                return self.reply(400, {"error": "Невалидное событие."})
+                return self.reply(400, {"error": tr("Invalid input event.", "Невалидное событие.")})
             if not self.desk.input(events):
-                return self.reply(409, {"error": "Нет активного сеанса."})
+                return self.reply(409, {"error": tr("No active session.", "Нет активного сеанса.")})
             return self.send(204)
         self.send(404)
 
@@ -419,14 +425,14 @@ def select_backend(requested="auto", system=None, release=None, environ=None):
     release = platform.release() if release is None else release
     environ = os.environ if environ is None else environ
     if system.startswith("linux") and ("microsoft" in release.lower() or environ.get("WSL_INTEROP") or environ.get("WSL_DISTRO_NAME")):
-        raise ValueError("WSL не поддерживает управление рабочим столом Windows. Запусти start-windows.bat в обычном Windows, не в WSL.")
+        raise ValueError(tr("WSL cannot control the Windows desktop. Run start-windows.bat in native Windows, not WSL.", "WSL не поддерживает управление рабочим столом Windows. Запусти start-windows.bat в обычном Windows, не в WSL."))
     actual = {"win32": "windows", "darwin": "macos"}.get(system)
     if system.startswith("linux"):
         actual = "hyprland" if environ.get("HYPRLAND_INSTANCE_SIGNATURE") or "hyprland" in environ.get("XDG_CURRENT_DESKTOP", "").lower() else "linux"
     if not actual:
-        raise ValueError(f"Неподдерживаемая ОС: {system}.")
+        raise ValueError(tr(f"Unsupported operating system: {system}.", f"Неподдерживаемая ОС: {system}."))
     if requested != "auto" and requested != actual:
-        raise ValueError(f"Этот запуск предназначен для {requested}, сейчас {actual}. Используй файл запуска для своей системы.")
+        raise ValueError(tr(f"This launcher targets {requested}, but the current system is {actual}. Use the launcher for your system.", f"Этот запуск предназначен для {requested}, сейчас {actual}. Используй файл запуска для своей системы."))
     return actual
 
 
@@ -436,16 +442,18 @@ def main():
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="backslashreplace")
-    parser = argparse.ArgumentParser(description=__doc__)
+    i18n.configure_language(sys.argv[1:])
+    parser = argparse.ArgumentParser(description=tr(__doc__, "Приватный доступ к рабочему столу через браузер с явным разрешением владельца."))
+    parser.add_argument("--lang", choices=i18n.LANGUAGES, help=tr("Interface and terminal language", "Язык интерфейса и терминала"))
     parser.add_argument("--version", action="version", version=f"FaraDesk {VERSION}")
-    parser.add_argument("--backend", choices=("auto","linux","windows","macos","hyprland"), default="auto", help="Явный выбор интерфейса для своей ОС")
+    parser.add_argument("--backend", choices=("auto","linux","windows","macos","hyprland"), default="auto", help=tr("Explicit adapter selection for your operating system", "Явный выбор интерфейса для своей ОС"))
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--fps", type=int, default=12, choices=range(3, 25), metavar="3–24")
     parser.add_argument("--width", type=int, default=1280, choices=range(480, 1921), metavar="480–1920")
-    parser.add_argument("--tunnel-origin", help="Точный HTTPS URL приватного Tailscale Serve")
+    parser.add_argument("--tunnel-origin", help=tr("Exact HTTPS URL of your private Tailscale Serve proxy", "Точный HTTPS URL приватного Tailscale Serve"))
     args = parser.parse_args()
     if args.tunnel_origin and not re.fullmatch(r"https://[a-z0-9-]+\.[a-z0-9-]+\.ts\.net", args.tunnel_origin):
-        parser.error("--tunnel-origin ожидает точный адрес https://компьютер.сеть.ts.net без /")
+        parser.error(tr("--tunnel-origin expects the exact https://computer.network.ts.net URL without a trailing slash", "--tunnel-origin ожидает точный адрес https://компьютер.сеть.ts.net без /"))
     try:
         selected = select_backend(args.backend)
     except ValueError as error:
@@ -457,15 +465,22 @@ def main():
         try:
             from hyprland import Hyprland
         except ImportError as error:
-            parser.error(f"Адаптер Hyprland недоступен: {error}")
+            parser.error(tr(f"Hyprland adapter unavailable: {error}", f"Адаптер Hyprland недоступен: {error}"))
         factory = Hyprland
     else:
         from portal import Portal
         factory = Portal
-    with Server(args.port, Desk(factory, args.fps, args.width, selected), args.tunnel_origin) as server:
-        print(f"Фара Деск {VERSION} [{selected}]: http://127.0.0.1:{server.server_port}\nКод из терминала: {server.desk.secret}\nCtrl+C: остановить всё.", flush=True)
+    try:
+        server = Server(args.port, Desk(factory, args.fps, args.width, selected), args.tunnel_origin)
+    except OSError as error:
+        parser.exit(1, tr(f"Cannot bind port {args.port}: {error}. Stop your previous instance or use --port 8766.\n",
+                           f"Не удалось открыть порт {args.port}: {error}. Останови предыдущий экземпляр или укажи --port 8766.\n"))
+    with server:
+        print(f"FaraDesk {VERSION} [{selected}]: http://127.0.0.1:{server.server_port}\n"
+              + tr("Pairing code: ", "Код из терминала: ") + server.desk.secret + "\n"
+              + tr("Ctrl+C: stop the server.", "Ctrl+C: остановить всё."), flush=True)
         if args.tunnel_origin:
-            print(f"Дополнительно разрешён HTTPS-адрес приватного прокси: {args.tunnel_origin}", flush=True)
+            print(tr(f"Private HTTPS proxy also allowed: {args.tunnel_origin}", f"Дополнительно разрешён HTTPS-адрес приватного прокси: {args.tunnel_origin}"), flush=True)
         def quit_server(*_):
             raise KeyboardInterrupt
         signal.signal(signal.SIGTERM, quit_server)

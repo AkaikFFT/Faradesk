@@ -1,4 +1,6 @@
-# FaraDesk 1.0.2 — macOS
+# FaraDesk 1.0.3 — macOS
+
+При запуске выберите 1 — English или 2 — Русский. / On startup choose 1 — English or 2 — Russian. Use `--lang en` or `--lang ru` to skip this prompt.
 
 1. Скачайте архив arm64 (Apple Silicon) либо x86_64 (Intel), распакуйте целиком, не удаляйте runtime.
 2. Дважды нажмите `start-macos.command` или запустите `bash start-macos.sh` из этой папки в Terminal. В портативной сборке Python и библиотеки включены; ручной pip не нужен.

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FaraDesk 1.0.3</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head><body>
+<main id="viewer">
+  <section class="screen" id="screen">
+    <img id="frame" hidden draggable="false" alt="Desktop image">
+    <span id="drag-point" aria-hidden="true" hidden>1</span>
+    <div id="empty" class="empty">
+      <p id="subtitle">Pairing code from terminal.</p>
+      <form id="pair"><label for="password" class="sr">Pairing code</label><div class="row"><input id="password" placeholder="Pairing code" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false"><button class="primary" type="submit">Sign in</button></div></form>
+      <button class="primary" id="start" hidden>Connect screen</button>
+      <p class="feedback" id="feedback" role="alert"></p>
+    </div>
+    <div id="drag-guide" class="notice" hidden><span id="drag-message" role="status"></span><button id="drag-cancel">Cancel</button></div>
+    <p id="typing-note" class="notice" role="status" hidden></p>
+  </section>
+  <nav id="toolbar" aria-label="Controls">
+    <span id="status" role="status" data-state="off" aria-label="Connection status">Disconnected</span>
+    <div id="session-controls" hidden>
+      <div id="quick" hidden>
+        <div class="group" aria-label="Modifiers">
+          <button data-chord="ControlLeft" aria-pressed="false">Ctrl</button><button data-chord="AltLeft" aria-pressed="false">Alt</button><button data-chord="ShiftLeft" aria-pressed="false">Shift</button><button data-chord="MetaLeft" aria-pressed="false">Super</button>
+        </div>
+        <div class="group">
+          <button id="quick-drag" aria-pressed="false" disabled>Two-click drag</button>
+          <button id="secondary" aria-pressed="false" title="Right click">RMB</button>
+          <button id="drag" aria-pressed="false" title="Regular drag (touch)">Hold</button>
+        </div>
+        <div class="group">
+          <select id="language" aria-label="System keyboard layout"><option value="en">EN</option><option value="ru">RU</option></select>
+          <button id="switch-lang" aria-label="Switch system keyboard layout" title="Super+Space">⇄</button>
+          <button id="keyboard-toggle" aria-pressed="false" title="On-screen letters">ABC</button>
+          <button id="extra-toggle" aria-pressed="false" title="Additional keys">Keys</button>
+        </div>
+        <form id="typing"><label class="sr" for="text">Text to remote computer</label><input id="text" placeholder="Text…" maxlength="120" autocomplete="off"><button type="submit">Type</button></form>
+        <div id="extra-keys" class="keyboard-panel" aria-label="Additional keys" hidden>
+          <button data-chord="Escape">Esc</button><button data-chord="Tab">Tab</button><button data-chord="Enter">Enter</button><button data-chord="Backspace">⌫</button>
+          <button data-chord="ArrowLeft" aria-label="Left arrow">←</button><button data-chord="ArrowUp" aria-label="Up arrow">↑</button><button data-chord="ArrowDown" aria-label="Down arrow">↓</button><button data-chord="ArrowRight" aria-label="Right arrow">→</button>
+        </div>
+        <div id="virtual-keys" class="keyboard-panel" hidden></div>
+      </div>
+      <div class="group">
+        <button id="full" aria-label="Fullscreen" title="Fullscreen">⛶</button>
+        <button id="options" aria-label="Settings" title="Settings">⚙</button>
+        <button id="logout" title="Sign out">Sign out</button>
+        <button id="stop" class="danger" disabled>Disconnect</button>
+      </div>
+    </div>
+    <button id="info-open" aria-label="Info" title="Guide">Info</button>
+  </nav>
+<aside id="settings" hidden aria-labelledby="setting-title">
+<div class="row spread"><h2 id="setting-title">Controls</h2><button id="close-options" aria-label="Close settings">✕</button></div>
+<label for="speed">Scroll sensitivity: <output id="speed-value"></output></label><input id="speed" type="range" min="1" max="4" step="1">
+<label><input id="invert" type="checkbox"> Invert scrolling</label>
+<label><input id="tap" type="checkbox"> Tap screen = left click</label>
+<p class="muted">On a phone, swipe to scroll; enable Hold to hold the left mouse button. Right click applies to the next tap.</p>
+<label for="drag-speed">Two-click drag speed</label>
+<select id="drag-speed">
+  <option value="gnome">Normal (755 ms)</option>
+  <option value="slow">Slow (1145 ms)</option>
+  <option value="fast">Fast · for file managers</option>
+</select>
+<p class="muted">If the pointer reaches the destination but the icons do not move, use the slow mode.</p>
+<h3>Key bindings</h3><p class="muted">Choose a key and enter a target shortcut, for example <code>F2</code> → <code>Ctrl+S</code>. Works only when settings are closed and the screen is active.</p>
+<form id="bind">
+<div class="row"><input id="from" aria-label="Source key" placeholder="Press a key" readonly required><input id="to" aria-label="Target shortcut" placeholder="Alt+Tab" maxlength="60" required><button type="submit">Save</button></div>
+</form>
+<p id="bind-note" class="feedback" role="status"></p><ul id="bindings"></ul>
+<button id="reset">Reset settings</button>
+</aside>
+<aside id="info" hidden aria-labelledby="info-title">
+  <div class="row spread"><h2 id="info-title">Info · agent guide</h2><button id="info-close" aria-label="Close Info">✕</button></div>
+  <h3>1. Connection and boundaries</h3>
+  <p>Control is allowed only with the computer owner's permission. Enter the pairing code provided by the owner from the terminal, select Sign in, then Connect screen. The owner approves screen capture and mouse/keyboard control on their computer: in the Linux system dialog or the local Windows/macOS terminal. On macOS, Screen Recording and Accessibility permissions are required. Do not guess the code, bypass the system dialog, include the code in a report or save it in instructions. Make sure the toolbar says Connected. Keep the server terminal open until the owner asks to stop.</p>
+  <h3>2. Workflow</h3>
+  <ol><li>Look at a fresh frame. Take coordinates only from the actual desktop image, excluding black bars and toolbar buttons.</li><li>Identify the visible object and the necessary actions. Combine short independent actions when the outcomes are clear, such as clicking two known items while holding Ctrl. Never continue blindly when the previous step should open a new window.</li><li>After a group of actions, inspect a fresh frame and verify the expected result. If the new screen is not yet visible, wait for the next update and check again: the stream can lag. Do not repeat an action just because the old frame has not changed.</li></ol>
+  <h3>3. Two-click drag</h3>
+  <p><strong>One item:</strong> select Two-click drag, click the item (marker 1 appears), then click a free destination on the desktop. Do not move the cursor across the entire screen or use lengthy browser drag animations.</p>
+  <p><strong>Multiple items:</strong> activate the on-screen Ctrl button (it lights up), left-click several files, then deactivate Ctrl (the highlight disappears). Verify selection. Select Two-click drag, click one of the selected files, then a free destination. The server moves the items while holding the left mouse button. Do not click a selected file normally after releasing Ctrl outside drag mode: this can clear the selection.</p>
+  <p>Before the second click, cancel using Esc or Cancel; the mode expires after 15 seconds of inactivity. Settings offers three speeds: fast 565 ms, normal 755 ms, slow 1145 ms. These are internal delays, not frame update times. If the pointer moved but the icons did not, wait for more frames, check free space and selection, then try slow mode. Do not repeat a drag without verification.</p>
+  <h3>4. Text and keys</h3>
+  <p>Focus the target field with a normal click. For Cyrillic, select <strong>Russian</strong> in the visible desktop's system keyboard menu, then RU in the toolbar. For Latin characters, select English (US) and EN. Keep Caps Lock off. The ⇄ button sends the OS shortcut: Super/Win+Space or Ctrl+Space on macOS. If the shortcut is customized, switch the layout manually and verify the system indicator.</p>
+  <p>Enter text in the toolbar field and select Type; Enter is not sent automatically. For mixed RU/EN text, send separate parts and explicitly switch layouts. Use Ctrl/Alt/Shift/Super, Keys (including Enter and arrows), or ABC (on-screen letters). On touch devices, use RMB for right click and Hold for regular dragging. System shortcuts can also be remapped in Settings.</p>
+  <p>If text did not arrive, check focus, the matching RU/EN layout, and whether the frame is current. Do not immediately repeat input, as that could duplicate text.</p>
+  <h3>5. Ending the session</h3>
+  <p>When the task is done, report the actual result to the owner, not an assumption. Disconnect ends screen capture and input; Sign out also revokes the browser session. If the connection is lost, capture closes automatically after about 10 seconds.</p>
+</aside>
+</main></body></html>

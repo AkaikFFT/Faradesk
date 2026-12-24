@@ -2,7 +2,7 @@
 
 ![FaraDesk — Твой рабочий стол в браузере Codex / Your desktop in Codex Browser](docs/assets/faradesk-sakura-motion.gif)
 
-![FaraDesk 1.0.2](https://img.shields.io/badge/version-1.0.2-86caa8)
+![FaraDesk 1.0.3](https://img.shields.io/badge/version-1.0.3-86caa8)
 ![Python 3](https://img.shields.io/badge/Python-3.10%2B-3776AB)
 ![Ubuntu Wayland](https://img.shields.io/badge/Ubuntu_GNOME_Wayland-verified-5865F2)
 ![Windows / macOS](https://img.shields.io/badge/Windows_%2F_macOS-native_experimental-BA8141)
@@ -11,8 +11,6 @@
 
 [Русский](#русский) · [English](#english)
 
-
-*FaraDesk в браузере Codex / FaraDesk running in Codex Browser.*
 
 > **RU:** FaraDesk работает с ChatGPT Dot через браузер Codex. Сам локальный сервер, передача изображения и ввод не выполняют запросов к ChatGPT API и не расходуют лимит сообщений ChatGPT. Использование Dot/Codex регулируется лимитами аккаунта.
 >
@@ -27,8 +25,8 @@
 | Система | Запуск | Статус |
 |---|---|---|
 | Ubuntu GNOME Wayland | `start.sh` | Проверено на реальном рабочем столе |
-| Windows 10/11 | `start-windows.bat` | Экспериментально, на реальной ОС не проверено |
-| macOS | `start-macos.sh` | Экспериментально, на реальной ОС не проверено |
+| Windows 10/11 x64 | `start-windows.bat` | Портативная сборка и CI; реальный захват/ввод экспериментальны |
+| macOS Intel / Apple Silicon | `start-macos.command` | Портативные сборки и CI; реальный захват/ввод экспериментальны |
 | Linux Hyprland (Wayland) | `start-hyprland.sh` | Экспериментально, на реальном рабочем столе не проверено |
 
 ### Возможности
@@ -36,8 +34,8 @@
 - Экран почти на всю страницу, компактная нижняя панель, сохранение пропорций.
 - Мышь, тач, колесо, правый клик, модификаторы и настраиваемые сочетания клавиш.
 - Перенос в два клика, в том числе группы файлов после выделения Ctrl.
-- Русская и английская раскладки, физические коды клавиш, экранная клавиатура и поле ввода.
-- Встроенный гайд для агента через кнопку **Инфо**.
+- Полный интерфейс и гайд на русском или английском; отдельно выбирается раскладка ввода RU/EN.
+- Физические коды клавиш, экранная клавиатура, поле ввода; встроенный гайд через кнопку **Инфо**.
 - Без сторонних зависимостей интерфейса; настройка размера и частоты JPEG-кадров.
 
 ### Установка и запуск
@@ -50,7 +48,7 @@
 ```bash
 sudo apt install python3-gi gir1.2-gstreamer-1.0 \
   gstreamer1.0-pipewire gstreamer1.0-plugins-base \
-  gstreamer1.0-plugins-good xdg-desktop-portal xdg-desktop-portal-gnome
+  gstreamer1.0-plugins-good xdg-desktop-portal xdg-desktop-portal-gnome pipewire
 bash start.sh
 ```
 
@@ -61,6 +59,8 @@ bash start.sh
 **Hyprland (Linux Wayland).** Нужны XDG ScreenCast Portal для Hyprland, PipeWire/GStreamer, python-evdev, один активный монитор и явно предоставленный пользователю доступ к `/dev/uinput`. См. [отдельный гайд Hyprland](docs/quickstart/Linux-Hyprland.md). Запуск: `bash start-hyprland.sh`; подтверди ввод Y+Enter в терминале и выбор монитора в портале. Не запускай сервер от root.
 
 ### Подключение ChatGPT Dot через Codex
+
+При запуске в терминале выбери **1 — English** или **2 — Русский**. Язык применяется к терминалу, браузерному интерфейсу, гайду и сообщениям приложения. Для автоматического запуска укажи `--lang en` или `--lang ru`; без интерактивного терминала используется английский. Это не меняет раскладку удалённой клавиатуры.
 
 1. Запусти FaraDesk с помощью файла запуска для своей ОС. Оставь терминал открытым: в нём появятся адрес и временный код подключения.
 2. Открой приложение **Codex** на этом же компьютере и перейди в чат со своим **ChatGPT Dot**.
@@ -80,14 +80,14 @@ bash start.sh
 ### Безопасность
 
 - Сервер слушает только `127.0.0.1` по умолчанию. Временный код, проверка Host/Origin и защищённые параметры cookie.
-- Владелец явно подтверждает каждый реальный сеанс. Нет фонового автозапуска и сохранённых разрешений.
-- Кадры и команды находятся в памяти; видео не записывается. При отключении сеанс закрывается, неактивное соединение теряет доступ.
+- Владелец явно подтверждает каждый реальный сеанс. FaraDesk не сохраняет код или токены разрешений и не добавляет автозапуск; системные разрешения macOS могут сохраняться в настройках ОС.
+- Кадры и команды находятся в памяти; видео не записывается. При отключении сеанс закрывается, если браузер перестаёт опрашивать состояние, захват прекращается примерно через 10 секунд.
 - Не публикуй код подключения и порт в интернете. Для второго устройства используй только отдельно разрешённый приватный HTTPS-туннель, например Tailscale Serve, не Funnel.
 - Не обходи экран блокировки и системные разрешения. Используй приложение только на своём компьютере или с разрешения владельца.
 
 ### Архитектура и тесты
 
-Codex Browser → локальный HTTP-сервер Python → системный интерфейс захвата и ввода. Linux использует GNOME/XDG Portal, PipeWire и GStreamer; экспериментальные Windows/macOS-адаптеры используют нативные интерфейсы и MSS.
+Codex Browser → локальный HTTP-сервер Python → системный интерфейс захвата и ввода. Linux использует XDG Portal, PipeWire и GStreamer; Hyprland дополнительно использует evdev и /dev/uinput. Windows/macOS используют нативный ввод и MSS. Звук, передача файлов через сеть и управление экраном блокировки не реализованы.
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -96,12 +96,12 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Тесты проверяют вход, валидацию команд, отключение, перенос и интерфейс с изолированной тестовой подстановкой. Реальный GNOME Wayland проверен с согласия владельца. Тесты браузера не подтверждают работу конкретной версии Windows, macOS или iOS.
+Тесты проверяют вход, валидацию команд, отключение, перенос и интерфейс с изолированной тестовой подстановкой. Реальный GNOME Wayland проверен с согласия владельца. CI проверяет обе локализации, запуск сервера, нативные зависимости, целостность архивов и HTTP после распаковки на Windows/macOS; это не подтверждает реальный захват/ввод на Windows, macOS, Hyprland или реальном iPhone.
 
 ### Документация и связь
 
 - [Полный гайд для агента](docs/GUIDE.ru.md)
-- [Установка Windows и macOS](docs/GUIDE.platforms.md)
+- [Гайд по платформам](docs/GUIDE.platforms.md)
 - [История версий](CHANGELOG.md)
 
 Вопросы, предложения и обратная связь: [Telegram @AkaikFFT](https://t.me/AkaikFFT).
@@ -121,8 +121,8 @@ npm run test:browser
 | System | Launcher | Status |
 |---|---|---|
 | Ubuntu GNOME Wayland | `start.sh` | Verified on a real desktop |
-| Windows 10/11 | `start-windows.bat` | Experimental, not verified on real Windows |
-| macOS | `start-macos.sh` | Experimental, not verified on real macOS |
+| Windows 10/11 x64 | `start-windows.bat` | Portable build and CI; live capture/input experimental |
+| macOS Intel / Apple Silicon | `start-macos.command` | Portable builds and CI; live capture/input experimental |
 | Linux Hyprland (Wayland) | `start-hyprland.sh` | Experimental, not verified on a real desktop |
 
 ### Features
@@ -130,7 +130,7 @@ npm run test:browser
 - Full-window monitor viewer and compact bottom toolbar; preserves aspect ratio.
 - Mouse, touch, wheel, right-click, modifiers and remappable keyboard shortcuts.
 - Two-click drag-and-drop, including groups of files selected using Ctrl.
-- English and Russian physical keycodes, on-screen keyboard and text input.
+- Complete English or Russian interface and guide; separate RU/EN input layout, physical keycodes, on-screen keyboard and text input.
 - Built-in **Info** guide for the agent.
 - No external frontend dependencies; configurable JPEG frame size and rate.
 
@@ -144,7 +144,7 @@ Download the archive for your operating system from [Releases](https://github.co
 ```bash
 sudo apt install python3-gi gir1.2-gstreamer-1.0 \
   gstreamer1.0-pipewire gstreamer1.0-plugins-base \
-  gstreamer1.0-plugins-good xdg-desktop-portal xdg-desktop-portal-gnome
+  gstreamer1.0-plugins-good xdg-desktop-portal xdg-desktop-portal-gnome pipewire
 bash start.sh
 ```
 
@@ -155,6 +155,8 @@ bash start.sh
 **Hyprland (Linux Wayland).** Requires Hyprland's XDG ScreenCast Portal, PipeWire/GStreamer, python-evdev, one enabled monitor, and explicitly granted user access to `/dev/uinput`. See the [Hyprland quickstart](docs/quickstart/Linux-Hyprland.md). Run `bash start-hyprland.sh`; approve input with Y+Enter in the terminal and select the monitor in the portal. Do not run the server as root.
 
 ### Connect ChatGPT Dot through Codex
+
+At launch, choose **1 — English** or **2 — Русский** in the terminal. The selected language applies to the terminal, browser interface, agent guide and application messages. For scripts, use `--lang en` or `--lang ru` with the launcher; noninteractive launches default to English. This is separate from the remote keyboard layout.
 
 1. Run the FaraDesk launcher for your operating system. Keep the terminal open: it prints the URL and a temporary pairing code.
 2. On the same computer, open the **Codex** application and go to your **ChatGPT Dot** conversation.
@@ -167,21 +169,21 @@ Important: `127.0.0.1` points to the computer running the browser. Use the local
 
 If the port is occupied by a previous instance, stop your own old instance or use `bash start.sh --port 8766` and open the new URL. For a lower-rate stream: `bash start.sh --fps 8 --width 960` (default: 12 FPS / up to 1280 pixels wide).
 
-**Group transfer:** enable Ctrl, select files, disable Ctrl, then click two-click transfer, select one of the files and an empty destination. Esc cancels. Internal timing presets: 565, 755 or 1145 ms.
+**Group transfer:** enable Ctrl, select files, disable Ctrl, then select Two-click drag, select one of the files and an empty destination. Esc cancels. Internal timing presets: 565, 755 or 1145 ms.
 
 **Russian typing:** select the corresponding OS input source first, then RU in FaraDesk; use EN for English. The ⇄ button uses Win/Super+Space on Windows/GNOME, Ctrl+Space on macOS; on Hyprland the actual shortcut depends on your configuration. The system layout determines actual input.
 
 ### Security
 
 - The server binds to `127.0.0.1` by default. Temporary pairing code, Host/Origin validation and secure cookie settings.
-- The owner explicitly approves each real session. No unattended startup or stored permission tokens.
-- Frames and input stay in memory; no video recording. Disconnect closes the session; inactive connections lose access.
+- The owner explicitly approves each real session. FaraDesk does not save pairing codes or permission tokens or add autostart; macOS may retain OS privacy grants.
+- Frames and input stay in memory; no video recording. Disconnect closes the session; if the browser stops polling status, capture stops after about 10 seconds.
 - Do not publish pairing codes or expose the port to the internet. Use only a separately authorized private HTTPS tunnel for another device, such as Tailscale Serve, not Funnel.
 - Do not bypass lock screens or OS permissions. Use only your own machine or a machine whose owner explicitly approves access.
 
 ### Architecture and tests
 
-Codex Browser → local Python HTTP server → OS screen capture and input. Linux uses GNOME/XDG Portal, PipeWire and GStreamer; experimental Windows/macOS adapters use native interfaces and MSS.
+Codex Browser → local Python HTTP server → OS screen capture and input. Linux uses XDG Portal, PipeWire and GStreamer; Hyprland additionally uses evdev and /dev/uinput. Windows/macOS use native input and MSS. Audio, network file transfer and lock-screen control are not implemented.
 
 ```bash
 python3 -m unittest discover -s tests -v
@@ -190,12 +192,12 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Tests cover pairing, input validation, disconnects, transfers and the browser UI with an isolated test-only fixture. Real GNOME Wayland access has been verified with owner approval. Browser tests do not establish native Windows, macOS or iOS compatibility.
+Tests cover pairing, input validation, disconnects, transfers and the browser UI with an isolated test-only fixture. Real GNOME Wayland access has been verified with owner approval. CI checks both languages, server startup, native dependencies, archive integrity and HTTP after unpacking on Windows/macOS. It does not establish live capture/input on Windows, macOS, Hyprland or a real iPhone.
 
 ### Documentation and contact
 
-- [Full agent guide (Russian)](docs/GUIDE.ru.md)
-- [Windows and macOS installation](docs/GUIDE.platforms.md)
+- [Full agent guide (English)](docs/GUIDE.en.md)
+- [Platform guide](docs/GUIDE.platforms.md)
 - [Changelog](CHANGELOG.md)
 
 Questions, suggestions and feedback: [Telegram @AkaikFFT](https://t.me/AkaikFFT).

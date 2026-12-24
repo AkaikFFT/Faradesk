@@ -4,7 +4,7 @@ import subprocess
 import zipfile
 import sys
 ROOT=Path(__file__).resolve().parents[1]
-common = ["desk.py","LICENSE","CHANGELOG.md","CONTRIBUTORS.md","README.md"]
+common = ["i18n.py","desk.py","LICENSE","CHANGELOG.md","CONTRIBUTORS.md","README.md"]
 backends={
  "Linux-GNOME":("start.sh","portal.py","linux_bootstrap.py"),
  "Windows":("start-windows.bat","native.py","requirements-native.txt"),
@@ -31,7 +31,7 @@ for platform,specific in backends.items():
     with zipfile.ZipFile(target) as z:
         assert z.testzip() is None
         files={v.removeprefix(prefix+"/") for v in z.namelist()}
-        assert {"README.md","desk.py","web/index.html"}.issubset(files)
+        assert {"README.md","desk.py","i18n.py","web/index.html","web/index.en.html"}.issubset(files)
         assert specific[0] in files
         assert not any(v[0] in files for k,v in backends.items() if k!=platform)
         if platform in ("Windows","macOS"):

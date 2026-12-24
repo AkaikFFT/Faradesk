@@ -4,6 +4,7 @@ ScreenCast uses xdg-desktop-portal-hyprland. The user must independently
 approve input in the foreground terminal; no root, daemon or automatic
 permission escalation is allowed. /dev/uinput access is a prerequisite.
 """
+from i18n import tr
 import json
 import math
 import os
@@ -21,20 +22,20 @@ def monitor_geometry(monitors):
     """Return one enabled monitor's layout identity and logical rectangle."""
     active = [m for m in monitors if not m.get("disabled", False)]
     if len(active) != 1:
-        raise RuntimeError("Hyprland: this adapter currently requires one enabled monitor.")
+        raise RuntimeError(tr("Hyprland: this adapter currently requires one enabled monitor.", "Hyprland: для этого адаптера нужен один активный монитор."))
     m = active[0]
     scale = float(m["scale"])
     if not math.isfinite(scale) or scale <= 0:
-        raise RuntimeError("Hyprland: invalid monitor scale.")
+        raise RuntimeError(tr("Hyprland: invalid monitor scale.", "Hyprland: неверный масштаб монитора."))
     transform = int(m.get("transform", 0))
     if transform not in range(8):
-        raise RuntimeError("Hyprland: unrecognized monitor transform.")
+        raise RuntimeError(tr("Hyprland: unrecognized monitor transform.", "Hyprland: неизвестный поворот монитора."))
     w, h = int(m["width"]), int(m["height"])
     if transform in (1, 3, 5, 7):
         w, h = h, w
     w, h = math.floor(w / scale), math.floor(h / scale)
     if min(w, h) <= 0:
-        raise RuntimeError("Hyprland: invalid monitor dimensions.")
+        raise RuntimeError(tr("Hyprland: invalid monitor dimensions.", "Hyprland: неверный размер монитора."))
     return (m["name"], int(m["x"]), int(m["y"]), w, h, transform, scale)
 
 
@@ -52,7 +53,7 @@ class Hyprland(Portal):
                                     capture_output=True, text=True, timeout=1)
             return result.stdout.strip()
         except (OSError, subprocess.SubprocessError) as error:
-            raise RuntimeError("Hyprland: compositor command failed; reconnect.") from error
+            raise RuntimeError(tr("Hyprland: compositor command failed; reconnect.", "Hyprland: команда композитора не выполнена; подключись заново.")) from error
 
     def layout(self):
         return monitor_geometry(json.loads(self.cli("-j", "monitors")))
@@ -60,7 +61,7 @@ class Hyprland(Portal):
     def verify_layout(self):
         if self.layout() != self.geometry:
             self.closed.set()
-            raise RuntimeError("Hyprland: monitor changed; reconnect and approve again.")
+            raise RuntimeError(tr("Hyprland: monitor changed; reconnect and approve again.", "Hyprland: монитор изменился; подключись и подтверди снова."))
 
     def request(self, *args):
         try:
@@ -70,28 +71,28 @@ class Hyprland(Portal):
 
     def start(self):
         if os.geteuid() == 0:
-            raise RuntimeError("Hyprland: never run FaraDesk as root.")
+            raise RuntimeError(tr("Hyprland: never run FaraDesk as root.", "Hyprland: не запускай FaraDesk как root."))
         if (os.environ.get("XDG_SESSION_TYPE") != "wayland" or
                 not os.environ.get("WAYLAND_DISPLAY") or
                 not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")):
-            raise RuntimeError("Run FaraDesk in your local Hyprland Wayland session.")
+            raise RuntimeError(tr("Run FaraDesk in your local Hyprland Wayland session.", "Запусти FaraDesk в локальном сеансе Hyprland Wayland."))
         self.hyprctl = shutil.which("hyprctl")
         if not self.hyprctl:
-            raise RuntimeError("Hyprland: hyprctl is missing.")
+            raise RuntimeError(tr("Hyprland: hyprctl is missing.", "Hyprland: отсутствует hyprctl."))
         if not os.access("/dev/uinput", os.W_OK):
-            raise RuntimeError("Hyprland: no /dev/uinput permission. See the installation guide; do not run as root.")
+            raise RuntimeError(tr("Hyprland: no /dev/uinput permission. See the installation guide; do not run as root.", "Hyprland: нет доступа к /dev/uinput. См. инструкцию; не запускай как root."))
         try:
             import evdev
             import gi
             gi.require_version("Gst", "1.0")
             from gi.repository import Gio, GLib, Gst
         except (ImportError, ValueError) as error:
-            raise RuntimeError("Hyprland: install Python evdev, GI and GStreamer/PipeWire; see README.") from error
+            raise RuntimeError(tr("Hyprland: install Python evdev, GI and GStreamer/PipeWire; see README.", "Hyprland: установи Python evdev, GI и GStreamer/PipeWire; см. README.")) from error
 
         self.geometry = self.layout()
         terminal_consent(self.closed)
         if self.closed.is_set():
-            raise RuntimeError("Session cancelled.")
+            raise RuntimeError(tr("Session cancelled.", "Сеанс отменён."))
         self.Gio, self.GLib, self.Gst = Gio, GLib, Gst
         self.ctx = GLib.MainContext.new()
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
@@ -106,18 +107,18 @@ class Hyprland(Portal):
         result = self.request(CAST, "Start", "(osa{sv})", (self.session, ""), {})
         streams = result.get("streams", [])
         if len(streams) != 1:
-            raise RuntimeError("Hyprland: one monitor must be approved in the capture dialog.")
+            raise RuntimeError(tr("Hyprland: one monitor must be approved in the capture dialog.", "Hyprland: в диалоге захвата нужно подтвердить один монитор."))
         self.node, properties = streams[0]
         if properties.get("source_type", 1) != 1:
-            raise RuntimeError("Hyprland: only monitor capture is supported.")
+            raise RuntimeError(tr("Hyprland: only monitor capture is supported.", "Hyprland: поддерживается только захват монитора."))
         self.verify_layout()
         _, x, y, w, h, _, _ = self.geometry
         if "position" in properties and tuple(properties["position"]) != (x, y):
-            raise RuntimeError("Hyprland: capture and monitor positions disagree.")
+            raise RuntimeError(tr("Hyprland: capture and monitor positions disagree.", "Hyprland: координаты захвата и монитора не совпадают."))
         self.size = w, h
         reported_size = properties.get("size", self.size)
         if min(reported_size) <= 0 or abs(reported_size[0]/reported_size[1] - w/h) > .05:
-            raise RuntimeError("Hyprland: capture and monitor aspect ratios disagree.")
+            raise RuntimeError(tr("Hyprland: capture and monitor aspect ratios disagree.", "Hyprland: пропорции захвата и монитора не совпадают."))
         variant, fds = self.bus.call_with_unix_fd_list_sync(
             BUS, PATH, CAST, "OpenPipeWireRemote", GLib.Variant("(oa{sv})", (self.session, {})),
             GLib.VariantType.new("(h)"), Gio.DBusCallFlags.NONE, 3000, None, None
@@ -143,17 +144,17 @@ class Hyprland(Portal):
         finally:
             self.ctx.pop_thread_default()
         if self.closed.is_set() or self.pipeline.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
-            raise RuntimeError("Hyprland: failed to start PipeWire capture.")
+            raise RuntimeError(tr("Hyprland: failed to start PipeWire capture.", "Hyprland: не удалось запустить захват PipeWire."))
         deadline = time.monotonic() + 8
         while not self.frame and time.monotonic() < deadline and not self.closed.is_set():
             self.pull()
         if not self.frame or self.closed.is_set():
-            raise RuntimeError("Hyprland: no approved video frame.")
+            raise RuntimeError(tr("Hyprland: no approved video frame.", "Hyprland: нет разрешённого кадра."))
         self.verify_layout()
         # Not until both the terminal prompt and ScreenCast portal approved.
         with self.input_lock:
             if self.closed.is_set():
-                raise RuntimeError("Session cancelled.")
+                raise RuntimeError(tr("Session cancelled.", "Сеанс отменён."))
             self.ec = evdev.ecodes
             self.keyboard = evdev.UInput({self.ec.EV_KEY: list(range(1, 249))},
                                          name="FaraDesk Hyprland keyboard")
@@ -168,7 +169,7 @@ class Hyprland(Portal):
                 self.keyboard = None
                 raise
         if self.closed.wait(.35):
-            raise RuntimeError("Session cancelled.")
+            raise RuntimeError(tr("Session cancelled.", "Сеанс отменён."))
         self.pump_thread = threading.Thread(target=self.pump, daemon=True)
         self.pump_thread.start()
 
@@ -188,18 +189,18 @@ class Hyprland(Portal):
     def event(self, event):
         with self.input_lock:
             if self.closed.is_set() or self.keyboard is None or self.mouse is None:
-                raise RuntimeError("Hyprland: no approved input session.")
+                raise RuntimeError(tr("Hyprland: no approved input session.", "Hyprland: нет разрешённого сеанса ввода."))
             try:
                 self.verify_layout()
                 if self.closed.is_set():
-                    raise RuntimeError("Session ended.")
+                    raise RuntimeError(tr("Session ended.", "Сеанс завершён."))
                 typ = event[0]
                 if typ == "move":
                     _, x, y, w, h, _, _ = self.geometry
                     tx = x + min(w-1, max(0, round(event[1]*w)))
                     ty = y + min(h-1, max(0, round(event[2]*h)))
                     if self.cli("dispatch", "movecursor", str(tx), str(ty)) != "ok":
-                        raise RuntimeError("Hyprland: movecursor is unsupported by this version.")
+                        raise RuntimeError(tr("Hyprland: movecursor is unsupported by this version.", "Hyprland: эта версия не поддерживает movecursor."))
                 elif typ == "key":
                     self.emit_key(self.keyboard, self.keys, event[1], event[2])
                 elif typ == "button":
@@ -210,9 +211,9 @@ class Hyprland(Portal):
                     self.mouse.write(self.ec.EV_REL, rel, -steps if axis == 0 else steps)
                     self.mouse.syn()
                 elif typ == "symbol":
-                    raise RuntimeError("Hyprland: use physical key events and the active keyboard layout.")
+                    raise RuntimeError(tr("Hyprland: use physical key events and the active keyboard layout.", "Hyprland: используй физические клавиши и активную раскладку."))
                 else:
-                    raise RuntimeError("Hyprland: unknown input.")
+                    raise RuntimeError(tr("Hyprland: unknown input.", "Hyprland: неизвестное событие ввода."))
             except Exception:
                 self.closed.set()
                 self.release_inputs()
@@ -220,7 +221,7 @@ class Hyprland(Portal):
 
     def emit_key(self, device, held, code, down):
         if device is self.keyboard and code not in range(1, 249) or device is self.mouse and code not in (272,273,274):
-            raise ValueError("Unsupported key or button.")
+            raise ValueError(tr("Unsupported key or button.", "Неподдерживаемая клавиша или кнопка."))
         if down:
             held.add(code)
         device.write(self.ec.EV_KEY, code, int(bool(down)))

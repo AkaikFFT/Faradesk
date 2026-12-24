@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 — English and Russian
+
+- English/Russian session interface, terminal prompts, errors and agent guide.
+- Select English or Russian at startup; use `--lang en` or `--lang ru` for direct launch.
+- Both languages covered by automated HTTP and browser tests.
+
+
 ## 1.0.2 — One-click startup
 
 - Portable Windows and macOS binaries include Python and capture dependencies.

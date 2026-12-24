@@ -1,5 +1,6 @@
 @echo off
 setlocal
+chcp 65001 >nul
 cd /d "%~dp0" || goto failed
 
 rem Portable release contains its own Python and dependencies.
@@ -36,6 +37,7 @@ if /i "%~1"=="-h" goto run
 
 if exist ".venv\Scripts\python.exe" goto use_venv
 echo Creating private Python environment in this folder...
+echo Создание локального окружения Python...
 "%PY_EXE%" %PY_ARGS% -m venv .venv
 if errorlevel 1 goto failed
 
@@ -51,7 +53,9 @@ if not errorlevel 1 goto run
 
 :install
 echo Installing screen-capture packages into this local folder...
+echo Установка зависимостей захвата экрана...
 echo First launch needs an internet connection. No administrator rights needed.
+echo При первом запуске нужен интернет. Права администратора не нужны.
 "%PY_EXE%" -m pip --disable-pip-version-check install -r requirements-native.txt
 if errorlevel 1 goto install_failed
 "%PY_EXE%" -c "import mss; from PIL import Image"
@@ -77,17 +81,22 @@ exit /b 0
 
 :no_python
 echo FaraDesk requires native Windows Python 3.10 or newer (not WSL).
+echo Для исходников нужен Python 3.10+ в Windows (не WSL).
 echo Download the portable Windows release, or install Python from
+echo Скачай портативный релиз Windows или установи Python:
 echo https://www.python.org/downloads/windows/ and retry.
 goto failed
 
 :install_failed
 echo Dependency setup failed. Check your internet connection and folder write permissions.
+echo Ошибка установки. Проверь интернет и права записи папки.
 echo Retry start-windows.bat or download the portable Windows release.
+echo Повтори запуск или скачай портативный архив Windows.
 goto failed
 
 :failed
 echo FaraDesk stopped with an error. Read docs\GUIDE.platforms.md.
+echo FaraDesk завершился с ошибкой. См. docs\GUIDE.platforms.md.
 if /i "%~1"=="--version" exit /b 1
 if /i "%~1"=="--help" exit /b 1
 pause
